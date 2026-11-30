@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Joint Species Distribution Modelling, Spatial Block Cross-Validation, and Corridor Decisions · EcologicalDistributionModels.jl</title><meta name="title" content="Joint Species Distribution Modelling, Spatial Block Cross-Validation, and Corridor Decisions · EcologicalDistributionModels.jl"/><meta property="og:title" content="Joint Species Distribution Modelling, Spatial Block Cross-Validation, and Corridor Decisions · EcologicalDistributionModels.jl"/><meta property="twitter:title" content="Joint Species Distribution Modelling, Spatial Block Cross-Validation, and Corridor Decisions · EcologicalDistributionModels.jl"/><meta name="description" content="Documentation for EcologicalDistributionModels.jl."/><meta property="og:description" content="Documentation for EcologicalDistributionModels.jl."/><meta property="twitter:description" content="Documentation for EcologicalDistributionModels.jl."/><meta property="og:url" content="https://ecorecipes.github.io/EcologicalDistributionModels.jl/tutorials/03_ecology_jsdm_and_spatial_cv/"/><meta property="twitter:url" content="https://ecorecipes.github.io/EcologicalDistributionModels.jl/tutorials/03_ecology_jsdm_and_spatial_cv/"/><link rel="canonical" href="https://ecorecipes.github.io/EcologicalDistributionModels.jl/tutorials/03_ecology_jsdm_and_spatial_cv/"/><script data-outdated-warner src="../../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL="../.."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../../assets/documenter.js"></script><script src="../../search_index.js"></script><script src="../../siteinfo.js"></script><script src="../../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../../">EcologicalDistributionModels.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../../">Home</a></li><li><span class="tocitem">Tutorials</span><ul><li><a class="tocitem" href="../01_ippp_maxent_equivalence/">MaxEnt as an Inhomogeneous Poisson Point Process, Climate Novelty, and Range Shifts</a></li></ul></li><li><span class="tocitem">Case studies</span><ul><li><input class="collapse-toggle" id="menuitem-3-1" type="checkbox" checked/><label class="tocitem" for="menuitem-3-1"><span class="docs-label">Ecology</span><i class="docs-chevron"></i></label><ul class="collapsed"><li><a class="tocitem" href="../02_ecology_integrated_sdm/">Integrated Species Distribution Modelling, GAM/BART Uncertainty, and Detection Correction</a></li><li class="is-active"><a class="tocitem" href>Joint Species Distribution Modelling, Spatial Block Cross-Validation, and Corridor Decisions</a><ul class="internal"><li><a class="tocitem" href="#About-this-case-study"><span>About this case study</span></a></li><li><a class="tocitem" href="#1.-Published-community-dataset:-Dutch-hunting-spiders-(van-der-Aart-and-Smeenk-Enserink-1975)"><span>1. Published community dataset: Dutch hunting spiders (van der Aart &amp; Smeenk-Enserink 1975)</span></a></li><li><a class="tocitem" href="#2.-Spatial-block-CV-vs-random-CV-(Roberts-et-al.-2017)"><span>2. Spatial block CV vs random CV (Roberts et al. 2017)</span></a></li><li><a class="tocitem" href="#3.-Spatial-conservation-decision-over-posterior-SDM-draws-(DecisionAnalysis.jl)"><span>3. Spatial conservation decision over posterior SDM draws (<code>DecisionAnalysis.jl</code>)</span></a></li><li><a class="tocitem" href="#References"><span>References</span></a></li></ul></li></ul></li></ul></li><li><a class="tocitem" href="../../categorical/">Categorical blueprint</a></li><li><span class="tocitem">API Reference</span><ul><li><a class="tocitem" href="../../api/spatial/">Spatial grids, datasets &amp; features</a></li><li><a class="tocitem" href="../../api/models/">Point-process, PA, Integrated, Occupancy &amp; Joint SDMs</a></li><li><a class="tocitem" href="../../api/evaluation/">Evaluation, spatial CV, extrapolation &amp; ensembles</a></li><li><a class="tocitem" href="../../api/extensions/">Ecosystem adapters, extensions &amp; exceptions</a></li></ul></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li><a class="is-disabled">Case studies</a></li><li><a class="is-disabled">Ecology</a></li><li class="is-active"><a href>Joint Species Distribution Modelling, Spatial Block Cross-Validation, and Corridor Decisions</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Joint Species Distribution Modelling, Spatial Block Cross-Validation, and Corridor Decisions</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/ecorecipes/EcologicalDistributionModels.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/ecorecipes/EcologicalDistributionModels.jl/blob/main/docs/src/tutorials/03_ecology_jsdm_and_spatial_cv.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Joint-Species-Distribution-Modelling,-Spatial-Block-Cross-Validation,-and-Corridor-Decisions"><a class="docs-heading-anchor" href="#Joint-Species-Distribution-Modelling,-Spatial-Block-Cross-Validation,-and-Corridor-Decisions">Joint Species Distribution Modelling, Spatial Block Cross-Validation, and Corridor Decisions</a><a id="Joint-Species-Distribution-Modelling,-Spatial-Block-Cross-Validation,-and-Corridor-Decisions-1"></a><a class="docs-heading-anchor-permalink" href="#Joint-Species-Distribution-Modelling,-Spatial-Block-Cross-Validation,-and-Corridor-Decisions" title="Permalink"></a></h1><p>Simon Frost</p><ul><li><a href="#about-this-case-study">About this case study</a></li><li><a href="#1-published-community-dataset-dutch-hunting-spiders-van-der-aart--smeenk-enserink-1975">1. Published community dataset: Dutch hunting spiders (van der Aart &amp; Smeenk-Enserink 1975)</a><ul><li><a href="#fitting-a-poisson-gllvm-fit_jsdm-and-separating-abiotic-vs-biotic-correlations">Fitting a Poisson GLLVM (<code>fit_jsdm</code>) and separating abiotic vs biotic correlations</a></li></ul></li><li><a href="#2-spatial-block-cv-vs-random-cv-roberts-et-al-2017">2. Spatial block CV vs random CV (Roberts et al. 2017)</a></li><li><a href="#3-spatial-conservation-decision-over-posterior-sdm-draws-decisionanalysisjl">3. Spatial conservation decision over posterior SDM draws (<code>DecisionAnalysis.jl</code>)</a></li><li><a href="#references">References</a></li></ul><h2 id="About-this-case-study"><a class="docs-heading-anchor" href="#About-this-case-study">About this case study</a><a id="About-this-case-study-1"></a><a class="docs-heading-anchor-permalink" href="#About-this-case-study" title="Permalink"></a></h2><p>Modern conservation planning requires three linked capabilities that single-species random-split models cannot deliver:</p><ol><li><strong>Joint Species Distribution Modelling (JSDM / GLLVM; Warton et  al. 2015; Hui et al. 2017; Ovaskainen et al. 2017):</strong> decomposing  species co-occurrence into shared abiotic habitat filtering  (<span>$R_{\mathrm{env}}$</span>) versus residual biotic or unmeasured-habitat  correlations (<span>$R_{\mathrm{res}}$</span>). Here we replicate the classic  Dutch hunting-spider community analysis of <strong>van der Aart &amp;  Smeenk-Enserink (1975, <em>Netherlands Journal of Zoology</em> 25:1–45)</strong>  (28 dune sites <span>$\times$</span> 12 wolf-spider species <span>$\times$</span> 6 habitat  variables), matching the published benchmark analysed in <code>gllvm</code> and  <code>mvabund</code>.</li><li><strong>Spatial and environmental block cross-validation (Roberts et  al. 2017, <em>Ecography</em> 40:913–929):</strong> demonstrating how random  <span>$K$</span>-fold cross-validation inflates apparent AUC when observations  are spatially autocorrelated, whereas <code>spatial_block_folds</code> and  <code>environmental_block_folds</code> reveal realistic spatial  transferability.</li><li><strong>Decision-analytic corridor selection (<code>DecisionAnalysis.jl</code>  extension):</strong> propagating posterior SDM draws directly into  <code>sdm_decision_problem</code> to compare conservation interventions against  a <code>baseline</code> (no intervention) under expected utility, minimax  regret, and the Expected Value of Perfect Information (EVPI).</li></ol><h2 id="1.-Published-community-dataset:-Dutch-hunting-spiders-(van-der-Aart-and-Smeenk-Enserink-1975)"><a class="docs-heading-anchor" href="#1.-Published-community-dataset:-Dutch-hunting-spiders-(van-der-Aart-and-Smeenk-Enserink-1975)">1. Published community dataset: Dutch hunting spiders (van der Aart &amp; Smeenk-Enserink 1975)</a><a id="1.-Published-community-dataset:-Dutch-hunting-spiders-(van-der-Aart-and-Smeenk-Enserink-1975)-1"></a><a class="docs-heading-anchor-permalink" href="#1.-Published-community-dataset:-Dutch-hunting-spiders-(van-der-Aart-and-Smeenk-Enserink-1975)" title="Permalink"></a></h2><p>The dataset records pitfall-trap counts of 12 hunting-spider species (Lycosidae and Ctenidae) across 28 dune sites at Meijendel, The Netherlands, together with six log-transformed habitat measurements (<code>soil_dry</code>, <code>bare_sand</code>, <code>fallen_leaves</code>, <code>moss</code>, <code>herb_layer</code>, and <code>reflection</code>; van der Aart &amp; Smeenk-Enserink 1975, Tables 1–2, widely reproduced in ter Braak 1986 and <code>mvabund::spider</code>).</p><pre><code class="language-julia hljs">spider_species = [:Alopacce, :Alopcune, :Alopfabr, :Arctlute, :Arctperi, :Auloalbi,
+                  :Pardlugu, :Pardmont, :Pardnigr, :Pardpull, :Trocterr, :Zoraspin]
+spider_env_names = [:soil_dry, :bare_sand, :fallen_leaves, :moss, :herb_layer, :reflection]
+
+Y_spider = Float64[
+    25 10 0 0 0 4 0 60 12 45 57 4;
+    0 2 0 0 0 30 1 1 15 37 65 9;
+    15 20 2 2 0 9 1 29 18 45 66 1;
+    2 6 0 1 0 24 1 7 29 94 86 25;
+    1 20 0 2 0 9 1 2 135 76 91 17;
+    0 6 0 6 0 6 0 11 27 24 63 34;
+    2 7 0 12 0 16 1 30 89 105 118 16;
+    0 11 0 0 0 7 55 2 2 1 30 3;
+    1 1 0 0 0 0 0 26 1 1 2 0;
+    3 0 1 0 0 0 0 22 0 0 1 0;
+    15 1 2 0 0 1 0 95 0 1 4 0;
+    16 13 0 0 0 0 0 96 1 8 13 0;
+    3 43 1 2 0 18 1 24 53 72 97 22;
+    0 2 0 1 0 4 3 14 15 72 94 32;
+    0 0 0 0 0 0 6 0 0 0 25 3;
+    0 3 0 0 0 0 6 0 2 0 28 4;
+    0 0 0 0 0 0 2 0 0 0 23 2;
+    0 1 0 0 0 0 5 0 0 0 25 0;
+    0 1 0 0 0 0 12 0 1 0 22 3;
+    0 2 0 0 0 0 13 0 0 0 22 2;
+    0 1 0 0 0 0 16 1 0 1 18 2;
+    7 0 16 0 4 0 0 2 0 0 1 0;
+    17 0 15 0 7 0 2 6 0 0 1 0;
+    11 0 20 0 5 0 0 3 0 0 0 0;
+    9 1 9 0 0 2 1 11 6 0 16 6;
+    3 0 6 0 18 0 0 0 0 0 1 0;
+    29 0 11 0 4 0 0 1 0 0 0 0;
+    15 0 14 0 1 0 0 6 0 0 2 0;
+]
+
+X_spider_raw = Float64[
+    2.3321 0.0000 0.0000 3.0445 4.4543 3.9120;
+    3.0493 0.0000 1.7918 1.0986 4.5643 1.6094;
+    2.5572 0.0000 0.0000 2.3979 4.6052 3.6889;
+    2.6741 0.0000 0.0000 2.3979 4.6151 2.9957;
+    3.0155 0.0000 0.0000 0.0000 4.6151 2.3026;
+    3.3810 2.3979 3.4340 2.3979 3.4340 0.6931;
+    3.1781 0.0000 0.0000 0.6931 4.6151 2.3026;
+    2.6247 0.0000 4.2627 1.0986 3.4340 0.6931;
+    2.4849 0.0000 0.0000 4.3307 3.2581 3.4012;
+    2.1972 3.9318 0.0000 3.4340 3.0445 3.6889;
+    2.2192 0.0000 0.0000 4.1109 3.7136 3.6889;
+    2.2925 0.0000 0.0000 3.8286 4.0254 3.6889;
+    3.5175 1.7918 1.7918 0.6931 4.5109 3.4012;
+    3.0865 0.0000 0.0000 1.7918 4.5643 1.0986;
+    3.2696 0.0000 4.3944 0.6931 3.0445 0.6931;
+    3.0301 0.0000 4.6052 0.6931 0.6931 0.0000;
+    3.3322 0.0000 4.4543 0.6931 3.0445 1.0986;
+    3.1224 0.0000 4.3944 0.0000 3.0445 1.0986;
+    2.9232 0.0000 4.5109 1.6094 1.6094 0.0000;
+    3.1091 0.0000 4.5951 0.6931 0.6931 0.0000;
+    2.9755 0.0000 4.5643 0.6931 1.7918 0.0000;
+    1.2528 3.2581 0.0000 4.3307 0.6931 3.9120;
+    1.1939 3.0445 0.0000 4.0254 3.2581 4.0943;
+    1.6487 3.2581 0.0000 4.0254 3.0445 4.0073;
+    1.8245 3.5835 0.0000 1.0986 4.1109 2.3026;
+    0.9933 4.5109 0.0000 1.7918 1.7918 4.3820;
+    0.9555 2.3979 0.0000 3.8286 3.4340 3.6889;
+    0.9555 3.4340 0.0000 3.7136 3.4340 3.6889;
+]
+
+# Standardise environmental variables (zero mean, unit sample SD, matching R scale())
+X_spider = copy(X_spider_raw)
+for j in axes(X_spider, 2)
+    X_spider[:, j] .= (X_spider[:, j] .- mean(X_spider[:, j])) ./ std(X_spider[:, j])
+end</code></pre><h3 id="Fitting-a-Poisson-GLLVM-(fit_jsdm)-and-separating-abiotic-vs-biotic-correlations"><a class="docs-heading-anchor" href="#Fitting-a-Poisson-GLLVM-(fit_jsdm)-and-separating-abiotic-vs-biotic-correlations">Fitting a Poisson GLLVM (<code>fit_jsdm</code>) and separating abiotic vs biotic correlations</a><a id="Fitting-a-Poisson-GLLVM-(fit_jsdm)-and-separating-abiotic-vs-biotic-correlations-1"></a><a class="docs-heading-anchor-permalink" href="#Fitting-a-Poisson-GLLVM-(fit_jsdm)-and-separating-abiotic-vs-biotic-correlations" title="Permalink"></a></h3><p>We compare a purely abiotic multi-species GLM (<code>n_latent = 0</code>) against a 2-factor Poisson JSDM (<code>n_latent = 2</code>) fitted via exact closed-form Gaussian variational approximation (Hui et al. 2017).</p><pre><code class="language-julia hljs">jsdm0 = fit_jsdm(Y_spider, X_spider; n_latent=0, family=:poisson,
+                 species_names=spider_species, covariate_names=spider_env_names,
+                 lambda=0.0, max_iter=1500, rng=Xoshiro(1))
+jsdm2 = fit_jsdm(Y_spider, X_spider; n_latent=2, family=:poisson,
+                 species_names=spider_species, covariate_names=spider_env_names,
+                 lambda=0.0, max_iter=1500, rng=Xoshiro(1))
+
+model_rows = [
+    [&quot;Abiotic only (q = 0)&quot;, jsdm0.loglik, jsdm0.n_params, jsdm0.aic, jsdm0.bic],
+    [&quot;JSDM / GLLVM (q = 2)&quot;, jsdm2.loglik, jsdm2.n_params, jsdm2.aic, jsdm2.bic],
+]
+md_table([&quot;Community model&quot;, &quot;VA log-likelihood&quot;, &quot;k&quot;, &quot;AIC&quot;, &quot;BIC&quot;], model_rows; digits=2)</code></pre><table><tr><th style="text-align: left">Community model</th><th style="text-align: right">VA log-likelihood</th><th style="text-align: right">k</th><th style="text-align: right">AIC</th><th style="text-align: right">BIC</th></tr><tr><td style="text-align: left">Abiotic only (q = 0)</td><td style="text-align: right">-836.61</td><td style="text-align: right">84</td><td style="text-align: right">1841.22</td><td style="text-align: right">2161.85</td></tr><tr><td style="text-align: left">JSDM / GLLVM (q = 2)</td><td style="text-align: right">-547.27</td><td style="text-align: right">107</td><td style="text-align: right">1308.54</td><td style="text-align: right">1716.97</td></tr></table><p>Adding two latent factors increases the variational marginal log-likelihood dramatically (<span>$\Delta\ell = +289.3$</span> points, matching R <code>gllvm::gllvm(..., method=&quot;VA&quot;, n.init=5)</code> at <span>$-547.27$</span> to within <span>$0.002$</span>) and lowers both AIC and BIC strongly, confirming substantial unmeasured microhabitat or biotic co-occurrence structure beyond the six measured dune covariates.</p><pre><code class="language-julia hljs">R_env = environmental_correlation(jsdm2, X_spider)
+R_res = residual_correlation(jsdm2)
+cooc = cooccurrence_summary(jsdm2, X_spider; threshold=0.5)
+
+counts_cls = Dict{Symbol,Int}()
+for row in cooc
+    counts_cls[row.classification] = get(counts_cls, row.classification, 0) + 1
+end
+
+# Highlight strongest residual-only vs abiotic-driven spider pairs
+top_pairs = sort(cooc; by=r -&gt; abs(r.r_res - r.r_env), rev=true)[1:8]
+pair_rows = [[String(r.species_a), String(r.species_b), r.r_env, r.r_res, r.classification]
+             for r in top_pairs]
+md_table([&quot;Species A&quot;, &quot;Species B&quot;, &quot;r_env (abiotic)&quot;, &quot;r_res (residual)&quot;, &quot;Class (abs r &gt;= 0.5)&quot;],
+         pair_rows; digits=3)</code></pre><table><tr><th style="text-align: left">Species A</th><th style="text-align: right">Species B</th><th style="text-align: right">r_env (abiotic)</th><th style="text-align: right">r_res (residual)</th><th style="text-align: right">Class (abs r \&gt;= 0.5)</th></tr><tr><td style="text-align: left">Arctperi</td><td style="text-align: right">Zoraspin</td><td style="text-align: right">-0.738</td><td style="text-align: right">0.999</td><td style="text-align: right"><code>abiotic_and_biotic</code></td></tr><tr><td style="text-align: left">Alopacce</td><td style="text-align: right">Pardlugu</td><td style="text-align: right">-0.77</td><td style="text-align: right">0.964</td><td style="text-align: right"><code>abiotic_and_biotic</code></td></tr><tr><td style="text-align: left">Alopfabr</td><td style="text-align: right">Trocterr</td><td style="text-align: right">-0.72</td><td style="text-align: right">0.946</td><td style="text-align: right"><code>abiotic_and_biotic</code></td></tr><tr><td style="text-align: left">Alopfabr</td><td style="text-align: right">Arctlute</td><td style="text-align: right">-0.656</td><td style="text-align: right">1.0</td><td style="text-align: right"><code>abiotic_and_biotic</code></td></tr><tr><td style="text-align: left">Arctperi</td><td style="text-align: right">Trocterr</td><td style="text-align: right">-0.711</td><td style="text-align: right">0.94</td><td style="text-align: right"><code>abiotic_and_biotic</code></td></tr><tr><td style="text-align: left">Alopfabr</td><td style="text-align: right">Pardlugu</td><td style="text-align: right">-0.833</td><td style="text-align: right">0.816</td><td style="text-align: right"><code>abiotic_and_biotic</code></td></tr><tr><td style="text-align: left">Pardlugu</td><td style="text-align: right">Pardmont</td><td style="text-align: right">-0.643</td><td style="text-align: right">0.975</td><td style="text-align: right"><code>abiotic_and_biotic</code></td></tr><tr><td style="text-align: left">Alopfabr</td><td style="text-align: right">Pardnigr</td><td style="text-align: right">-0.619</td><td style="text-align: right">0.995</td><td style="text-align: right"><code>abiotic_and_biotic</code></td></tr></table><p><img src="../03_ecology_jsdm_and_spatial_cv_files/figure-commonmark/cell-6-output-1.png" alt/></p><p>We also predict marginal site-level species richness and predictive uncertainty (integrating over latent factors <span>$u \sim \mathcal{N}(0, I_2)$</span>) across the 28 Meijendel dune sites.</p><pre><code class="language-julia hljs">rich = species_richness_predict(jsdm2, X_spider; n_draws=600, rng=Xoshiro(7))
+obs_rich = vec(sum(Y_spider .&gt; 0.0; dims=2))
+println(&quot;Observed vs JSDM predicted species richness correlation r = &quot;,
+        round(cor(obs_rich, rich.expected_richness); digits=3),
+        &quot; (mean observed = &quot;, round(mean(obs_rich); digits=2),
+        &quot;, mean predicted = &quot;, round(mean(rich.expected_richness); digits=2),
+        &quot;, mean predictive SD = &quot;, round(mean(rich.richness_sd); digits=2), &quot;).&quot;)</code></pre><pre><code class="nohighlight hljs">Observed vs JSDM predicted species richness correlation r = 0.758 (mean observed = 6.5, mean predicted = 6.08, mean predictive SD = 1.31).</code></pre><h2 id="2.-Spatial-block-CV-vs-random-CV-(Roberts-et-al.-2017)"><a class="docs-heading-anchor" href="#2.-Spatial-block-CV-vs-random-CV-(Roberts-et-al.-2017)">2. Spatial block CV vs random CV (Roberts et al. 2017)</a><a id="2.-Spatial-block-CV-vs-random-CV-(Roberts-et-al.-2017)-1"></a><a class="docs-heading-anchor-permalink" href="#2.-Spatial-block-CV-vs-random-CV-(Roberts-et-al.-2017)" title="Permalink"></a></h2><p>Roberts et al. (2017, <em>Ecography</em> 40:913–929) showed that ordinary random <span>$K$</span>-fold cross-validation severely overestimates out-of-sample predictive skill whenever spatial autocorrelation or unmeasured regional habitat structure is present, because training and validation points sit side-by-side in the same patch.</p><p>We illustrate this on a synthetic <span>$20 \times 20$</span> km landscape where occurrence depends on one measured climate gradient (<code>climate</code>) plus a spatially autocorrelated unmeasured microhabitat patchiness field, and a flexible model also includes polynomial spatial trends (<code>classes=[:linear, :quadratic, :hinge]</code>).</p><pre><code class="language-julia hljs">rng_cv = Xoshiro(202604)
+n_sites = 320
+coords_cv = hcat(rand(rng_cv, n_sites) .* 20.0, rand(rng_cv, n_sites) .* 20.0)
+climate = (coords_cv[:, 1] .- 10.0) ./ 6.0 .+ 0.35 .* randn(rng_cv, n_sites)
+# Strong regional unmeasured habitat clusters (4 smooth Gaussian hotspots across landscape)
+patch = [2.4 * exp(-((coords_cv[i, 1] - 5.0)^2 + (coords_cv[i, 2] - 5.0)^2) / 14.0) +
+         2.4 * exp(-((coords_cv[i, 1] - 15.0)^2 + (coords_cv[i, 2] - 15.0)^2) / 14.0) -
+         2.2 * exp(-((coords_cv[i, 1] - 5.0)^2 + (coords_cv[i, 2] - 15.0)^2) / 14.0) -
+         2.2 * exp(-((coords_cv[i, 1] - 15.0)^2 + (coords_cv[i, 2] - 5.0)^2) / 14.0)
+         for i in 1:n_sites]
+p_occ = [1.0 / (1.0 + exp(-(0.8 * climate[i] + patch[i]))) for i in 1:n_sites]
+y_cv = Float64[rand(rng_cv) &lt; p_occ[i] ? 1.0 : 0.0 for i in 1:n_sites]
+
+# Feature matrix with climate + local coordinate basis (prone to spatial overfitting)
+X_cv = hcat(climate, (coords_cv[:, 1] .- 10.0) ./ 6.0, (coords_cv[:, 2] .- 10.0) ./ 6.0)
+
+# Compare random 5-fold CV, 5-fold spatial block CV, and 5-fold environmental block CV
+rand_folds = mod1.(randperm(rng_cv, n_sites), 5)
+sb_folds = spatial_block_folds(coords_cv, 4, 4; nfolds=5, rng=Xoshiro(11))
+eb_folds = environmental_block_folds(X_cv, 5; rng=Xoshiro(11))
+
+fit_flex = (Xtr, ytr) -&gt; fit_pa_sdm(Xtr, ytr;
+                                    classes=[:linear, :quadratic, :product, :hinge],
+                                    n_hinges=4, standardize=true, lambda=0.05)
+
+cv_rand = cross_validate_sdm(fit_flex, coords_cv, X_cv, y_cv, rand_folds)
+cv_sb = cross_validate_sdm(fit_flex, coords_cv, X_cv, y_cv, sb_folds)
+cv_eb = cross_validate_sdm(fit_flex, coords_cv, X_cv, y_cv, eb_folds)
+
+cv_rows = [
+    [&quot;Random 5-fold CV&quot;, cv_rand.auc, cv_rand.pr_auc, cv_rand.tss, cv_rand.brier,
+     cv_rand.calibration.slope],
+    [&quot;Spatial block CV (4 x 4 blocks)&quot;, cv_sb.auc, cv_sb.pr_auc, cv_sb.tss, cv_sb.brier,
+     cv_sb.calibration.slope],
+    [&quot;Environmental block CV (k-means)&quot;, cv_eb.auc, cv_eb.pr_auc, cv_eb.tss, cv_eb.brier,
+     cv_eb.calibration.slope],
+]
+md_table([&quot;Validation strategy&quot;, &quot;Pooled AUC&quot;, &quot;PR-AUC&quot;, &quot;TSS&quot;, &quot;Brier&quot;, &quot;Calib. slope&quot;],
+         cv_rows; digits=3)</code></pre><table><tr><th style="text-align: left">Validation strategy</th><th style="text-align: right">Pooled AUC</th><th style="text-align: right">PR-AUC</th><th style="text-align: right">TSS</th><th style="text-align: right">Brier</th><th style="text-align: right">Calib. slope</th></tr><tr><td style="text-align: left">Random 5-fold CV</td><td style="text-align: right">0.657</td><td style="text-align: right">0.678</td><td style="text-align: right">0.274</td><td style="text-align: right">0.23</td><td style="text-align: right">0.586</td></tr><tr><td style="text-align: left">Spatial block CV (4 x 4 blocks)</td><td style="text-align: right">0.619</td><td style="text-align: right">0.641</td><td style="text-align: right">0.22</td><td style="text-align: right">0.257</td><td style="text-align: right">0.348</td></tr><tr><td style="text-align: left">Environmental block CV (k-means)</td><td style="text-align: right">0.488</td><td style="text-align: right">0.57</td><td style="text-align: right">0.162</td><td style="text-align: right">0.322</td><td style="text-align: right">0.112</td></tr></table><p><img src="../03_ecology_jsdm_and_spatial_cv_files/figure-commonmark/cell-9-output-1.png" alt/></p><p>Random CV reports optimistically inflated AUC and lower Brier score because local hinge features interpolate neighbouring training points, whereas <code>spatial_block_folds</code> and <code>environmental_block_folds</code> expose the genuine drop in out-of-region transferability.</p><h2 id="3.-Spatial-conservation-decision-over-posterior-SDM-draws-(DecisionAnalysis.jl)"><a class="docs-heading-anchor" href="#3.-Spatial-conservation-decision-over-posterior-SDM-draws-(DecisionAnalysis.jl)">3. Spatial conservation decision over posterior SDM draws (<code>DecisionAnalysis.jl</code>)</a><a id="3.-Spatial-conservation-decision-over-posterior-SDM-draws-(DecisionAnalysis.jl)-1"></a><a class="docs-heading-anchor-permalink" href="#3.-Spatial-conservation-decision-over-posterior-SDM-draws-(DecisionAnalysis.jl)" title="Permalink"></a></h2><p>Finally, we connect our SDM workflow directly to <code>DecisionAnalysis.jl</code> via <code>sdm_decision_problem</code>. Suppose managers must protect habitat on a <span>$20 \times 20$</span> km warming landscape and choose among three conservation actions — with <code>:baseline</code> (no intervention) as the explicit status-quo benchmark:</p><ul><li><code>:baseline</code>: no management intervention under <span>$+2\,^\circ\text{C}$</span> warming.</li><li><code>:protect_corridor</code>: secures a north–south dispersal corridor across the central ridge, boosting cell persistence by <span>$18\%$</span> inside the corridor (<span>$x \in [7, 13]$</span> km).</li><li><code>:restore_refugia</code>: cools and restores northern upland refugia (<span>$y \ge 12$</span> km) by <span>$-1.2\,^\circ\text{C}$</span> through riparian canopy restoration.</li></ul><p>Utility is measured in expected occupied habitat area (<span>$\text{km}^2$</span>, no invented monetary costs), propagated over 150 posterior parameter draws from a fitted PA SDM using common random numbers.</p><pre><code class="language-julia hljs">xs_d = collect(0.5:1.0:19.5)
+ys_d = collect(0.5:1.0:19.5)
+ny_d, nx_d = length(ys_d), length(xs_d)
+t_fut = [17.0 - 0.35 * ys_d[i] + 0.1 * abs(xs_d[j] - 10.0) for i in 1:ny_d, j in 1:nx_d]
+m_fut = [0.6 + 0.03 * xs_d[j] - 0.015 * ys_d[i] for i in 1:ny_d, j in 1:nx_d]
+grid_dec = EnvironmentalGrid(xs_d, ys_d, (; temp=t_fut, moist=m_fut); crs=&quot;EPSG:3857&quot;)
+
+# Fit SDM on historical presence-absence monitoring surveys (temp - 2 deg C cooler)
+rng_dec = Xoshiro(202605)
+n_hist = 120
+X_hist = hcat(rand(rng_dec, n_hist) .* 9.0 .+ 7.0, rand(rng_dec, n_hist) .* 0.8 .+ 0.3)
+y_hist = Float64[rand(rng_dec) &lt; 1.0 / (1.0 + exp(-(2.8 - 0.30 * X_hist[i, 1] + 1.4 * X_hist[i, 2]))) ?
+                 1.0 : 0.0 for i in 1:n_hist]
+sdm_dec = fit_pa_sdm(X_hist, y_hist; link=:logit, covariate_names=[:temp, :moist])
+
+corridor_mult = [7.0 &lt;= xs_d[j] &lt;= 13.0 ? 1.18 : 1.0 for i in 1:ny_d, j in 1:nx_d]
+action_effect = (g, a) -&gt; begin
+    if a === :baseline
+        return g
+    elseif a === :protect_corridor
+        return (g, corridor_mult)
+    elseif a === :restore_refugia
+        t_cool = [ys_d[i] &gt;= 12.0 ? g.layers[:temp][i, j] - 1.2 : g.layers[:temp][i, j]
+                  for i in 1:ny_d, j in 1:nx_d]
+        return EnvironmentalGrid(g.xs, g.ys, (; temp=t_cool, moist=g.layers[:moist]);
+                                 mask=g.mask, crs=g.crs)
+    end
+    return g
+end
+
+actions = [:baseline, :protect_corridor, :restore_refugia]
+prob = sdm_decision_problem(sdm_dec, grid_dec, actions;
+                            action_effect=action_effect,
+                            utility=IndividualsUtility(:expected_occupied_area),
+                            baseline=:baseline, n_draws=150, replicates=1, seed=42)
+
+eu = decide(prob, MaxExpectedUtility())
+mr = decide(prob, MinimaxRegret())
+evpi_est = evpi(prob, SampleAverage())
+gains = expected_gain_over_baseline(prob)
+
+dec_rows = [[String(a), eu.scores[k], gains[k], mr.scores[k]]
+            for (k, a) in enumerate(actions)]
+md_table([&quot;Action&quot;, &quot;Expected occupied area (km^2)&quot;, &quot;Gain over baseline (km^2)&quot;,
+          &quot;Max regret (km^2)&quot;], dec_rows; digits=2)</code></pre><table><tr><th style="text-align: left">Action</th><th style="text-align: right">Expected occupied area (km^2)</th><th style="text-align: right">Gain over baseline (km^2)</th><th style="text-align: right">Max regret (km^2)</th></tr><tr><td style="text-align: left">baseline</td><td style="text-align: right">148.95</td><td style="text-align: right">0</td><td style="text-align: right">22.83</td></tr><tr><td style="text-align: left">protect_corridor</td><td style="text-align: right">157.41</td><td style="text-align: right">8.45</td><td style="text-align: right">17.08</td></tr><tr><td style="text-align: left">restore_refugia</td><td style="text-align: right">163.77</td><td style="text-align: right">14.81</td><td style="text-align: right">4.63</td></tr></table><pre><code class="language-julia hljs">println(&quot;MaxExpectedUtility choice: &quot;, first_choice(eu))
+println(&quot;MinimaxRegret choice:      &quot;, first_choice(mr))
+println(&quot;EVPI (km^2 occupied area): &quot;, round(evpi_est.value; digits=3),
+        &quot; (SE = &quot;, round(evpi_est.standard_error; digits=3), &quot;)&quot;)</code></pre><pre><code class="nohighlight hljs">MaxExpectedUtility choice: restore_refugia
+MinimaxRegret choice:      restore_refugia
+EVPI (km^2 occupied area): 0.164 (SE = 0.056)</code></pre><p>Both <code>MaxExpectedUtility</code> and <code>MinimaxRegret</code> select the top intervention over <code>:baseline</code>, and <code>evpi</code> quantifies in occupied-habitat units (<span>$\text{km}^2$</span>) the maximum ecological gain achievable by eliminating all remaining SDM parameter uncertainty before committing to a spatial conservation strategy.</p><h2 id="References"><a class="docs-heading-anchor" href="#References">References</a><a id="References-1"></a><a class="docs-heading-anchor-permalink" href="#References" title="Permalink"></a></h2><ul><li>Hui, F. K. C., Warton, D. I., Ormerod, J. T., Haapaniemi, V. &amp; Taskinen, S. (2017). Variational approximations for generalized linear latent variable models. <em>Journal of Computational and Graphical Statistics</em> 26(3):615–627.</li><li>Ovaskainen, O. et al. (2017). How to make more out of community data? A conceptual framework and its implementation as models and software. <em>Ecology Letters</em> 20(5):561–576.</li><li>Roberts, D. R. et al. (2017). Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure. <em>Ecography</em> 40(8):913–929.</li><li>ter Braak, C. J. F. (1986). Canonical correspondence analysis: a new eigenvector technique for multivariate direct gradient analysis. <em>Ecology</em> 67(5):1167–1179.</li><li>van der Aart, P. J. M. &amp; Smeenk-Enserink, N. (1975). Correlations between distributions of hunting spiders (Lycosidae, Ctenidae) and environmental characteristics in a dune area. <em>Netherlands Journal of Zoology</em> 25(1):1–45.</li><li>Warton, D. I. et al. (2015). So many variables: joint modeling in community ecology. <em>Trends in Ecology &amp; Evolution</em> 30(12):766–779.</li></ul></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../02_ecology_integrated_sdm/">« Integrated Species Distribution Modelling, GAM/BART Uncertainty, and Detection Correction</a><a class="docs-footer-nextpage" href="../../categorical/">Categorical blueprint »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Monday 30 November 2026 13:29">Monday 30 November 2026</span>. Using Julia version 1.13.4.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
