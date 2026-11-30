@@ -230,7 +230,7 @@ visit-level detection probability.
 ## 5. Provenance ledger and spatial coarsening fidelity (`ResilienceCore`)
 
 With `ResilienceCore` loaded, `derivation_ledger(isdm)` records the
-structured cospan provenance of the PO and PA data streams, and
+provenance of the combined PO and PA data streams, and
 `coarsening_bound(isdm, grid, factor)` quantifies the Jensen-inequality
 occupancy defect caused by spatial upscaling.
 
@@ -270,7 +270,7 @@ println(ledger_markdown(led))
     |---|---|---|---|---|---|---|---|
     | 1 | `:parameterize` | `po_stream` | `elevation`, `moisture`, `road_access` | `:checked_runtime` | — | — | Observer-biased presence-only thinned IPPP stream |
     | 2 | `:parameterize` | `pa_stream` | `elevation`, `moisture` | `:checked_runtime` | — | — | Unbiased structured presence-absence cloglog stream |
-    | 3 | `:compose` | `IntegratedSDM` | `po_stream`, `pa_stream` | `:checked_runtime` | — | — | Joint ISDM cospan gluing PO and PA streams over shared niche beta |
+    | 3 | `:compose` | `IntegratedSDM` | `po_stream`, `pa_stream` | `:checked_runtime` | — | — | Joint ISDM combining PO and PA streams over shared niche beta |
 
 ## References
 

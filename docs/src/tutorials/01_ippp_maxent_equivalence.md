@@ -247,8 +247,9 @@ the $9\,^\circ\text{C}$ montane optimum cleanly.
 Now we project the fitted model onto a $+3.5\,^\circ\text{C}$ warming
 and $-10\%$ drying scenario. Because `FeatureSpec` freezes the baseline
 training means and standard deviations,
-`spatial_predict(me_unpen, grid_warm)` performs the exact contravariant
-pullback without re-centring the future covariates.
+`spatial_predict(me_unpen, grid_warm)` projects directly onto the future
+grid using the baseline standardisation without re-centring the future
+covariates.
 
 We pair every future projection with two extrapolation diagnostics:
 

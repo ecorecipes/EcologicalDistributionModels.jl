@@ -46,7 +46,7 @@ function ResilienceCore.derivation_events(fit::IntegratedSDM;
                                                                         length(fit.bias_names)),
                                            verification=fit.converged ? :checked_runtime :
                                                         :unverified,
-                                           note="Joint ISDM cospan gluing PO and PA streams over shared niche beta")]
+                                           note="Joint ISDM combining PO and PA streams over shared niche beta")]
 end
 
 function ResilienceCore.derivation_events(fit::Union{IPPPModel,MaxEntModel};

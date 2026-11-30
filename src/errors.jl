@@ -1,4 +1,4 @@
-# Typed exception hierarchy (ADR 0013): every error carries the offending name/value.
+# Typed exception hierarchy: every error carries the offending name/value.
 
 """
     DistributionModelError <: Exception

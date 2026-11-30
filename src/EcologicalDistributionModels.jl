@@ -9,7 +9,7 @@ bridges for the `ecorecipes` ecosystem.
 
 Provides:
 - **Spatial grids & datasets**: [`EnvironmentalGrid`](@ref) (implementing
-  `EcologicalInterfaces.AbstractSpatialDomain` with presheaf restriction
+  `EcologicalInterfaces.AbstractSpatialDomain` with sub-domain restriction
   [`restrict_grid`](@ref) and upscaling [`coarsen_grid`](@ref)),
   [`OccurrenceDataset`](@ref), [`SpatialPrediction`](@ref), [`extract_covariates`](@ref),
   [`background_quadrature`](@ref), and [`spatial_thin`](@ref).
@@ -36,8 +36,6 @@ Provides:
   [`spatial_outcome_table`](@ref) / [`sdm_decision_problem`](@ref) (`DecisionAnalysis.jl`),
   `ResilienceCore.derivation_ledger` / `coarsening_bound` (`ResilienceCore.jl`), and
   [`from_raster_stack`](@ref) / [`to_raster_stack`](@ref) (`Rasters.jl`).
-
-Strictly Catlab-free core (ADR 0009).
 """
 module EcologicalDistributionModels
 

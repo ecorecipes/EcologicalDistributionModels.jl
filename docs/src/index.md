@@ -8,10 +8,6 @@ bridges for the `ecorecipes` Julia ecosystem.
 
 ## Design principles
 
-- **Strictly Catlab-free core (ADR 0009):** zero `Catlab`, `GATlab`, or `ACSets`
-  dependencies, and zero clashes with reserved categorical identifiers. See
-  [Categorical blueprint](categorical.md) for the functorial lift into a future
-  `CategoricalDistributionModels.jl`.
 - **Exact automatic differentiation & Hessian inference:** every parametric likelihood
   (`fit_ippp`, `fit_maxent`, `fit_pa_sdm`, `fit_isdm`, `fit_occupancy_sdm`) uses exact
   `ForwardDiff` gradients and Hessians, and `fit_jsdm` uses exact analytic Gaussian

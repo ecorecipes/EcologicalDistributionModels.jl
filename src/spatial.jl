@@ -1,4 +1,4 @@
-# Spatial domain grids (presheaf structure), covariate extraction, quadrature,
+# Spatial domain grids, covariate extraction, quadrature,
 # occurrence datasets, and spatial prediction containers.
 
 """
@@ -256,8 +256,8 @@ end
 Restrict `grid` to the rectangular sub-domain `[x_bounds[1], x_bounds[2]] × [y_bounds[1],
 y_bounds[2]]` (selecting cell centres inside the closed bounds).
 
-Satisfies the presheaf identity and composition laws: restricting to the full grid returns
-an equal grid, and nested restrictions compose associatively. Throws
+Restricting to the full grid returns an equal grid, and nested restrictions compose
+associatively. Throws
 [`SpatialDomainError`](@ref) if the sub-domain contains no grid cells.
 """
 function restrict_grid(grid::EnvironmentalGrid, x_bounds::Tuple{Real,Real},

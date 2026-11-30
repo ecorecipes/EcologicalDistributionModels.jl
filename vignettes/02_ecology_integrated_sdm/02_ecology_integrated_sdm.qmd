@@ -220,8 +220,8 @@ true occupancy and visit-level detection probability.
 
 ## 5. Provenance ledger and spatial coarsening fidelity (`ResilienceCore`)
 
-With `ResilienceCore` loaded, `derivation_ledger(isdm)` records the structured cospan
-provenance of the PO and PA data streams, and `coarsening_bound(isdm, grid, factor)`
+With `ResilienceCore` loaded, `derivation_ledger(isdm)` records the provenance of the
+combined PO and PA data streams, and `coarsening_bound(isdm, grid, factor)`
 quantifies the Jensen-inequality occupancy defect caused by spatial upscaling.
 
 ```{julia}

@@ -32,8 +32,7 @@ isempty(tutorials) || push!(pages, "Tutorials" => tutorials)
 isempty(ecology) || push!(pages, "Case studies" => ["Ecology" => ecology])
 
 append!(pages,
-        Any["Categorical blueprint" => "categorical.md",
-            "API Reference" => ["Spatial grids, datasets & features" => "api/spatial.md",
+        Any["API Reference" => ["Spatial grids, datasets & features" => "api/spatial.md",
                                 "Point-process, PA, Integrated, Occupancy & Joint SDMs" => "api/models.md",
                                 "Evaluation, spatial CV, extrapolation & ensembles" => "api/evaluation.md",
                                 "Ecosystem adapters, extensions & exceptions" => "api/extensions.md"]])
