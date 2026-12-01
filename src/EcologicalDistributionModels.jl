@@ -42,8 +42,8 @@ module EcologicalDistributionModels
 using Distributions: Chisq, Normal, Poisson, ccdf, quantile
 using EcologicalInterfaces: EcologicalInterfaces, NoIntervention, apply_action,
                             draw_weights, no_intervention, outcome, parameter_draws,
-                            simulate, spatial_crs, spatial_extent, spatial_resolution,
-                            with_parameters
+                            simulate, spatial_crs, spatial_extent, spatial_orientation,
+                            spatial_resolution, with_parameters
 using ForwardDiff: ForwardDiff
 using LinearAlgebra: Diagonal, I, SymTridiagonal, Symmetric, diag, dot, eigen, inv, norm,
                      qr, svd

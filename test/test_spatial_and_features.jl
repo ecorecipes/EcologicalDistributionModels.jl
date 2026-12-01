@@ -15,6 +15,10 @@
     @test ext.xmin ≈ 0.0 && ext.xmax ≈ 10.0 && ext.ymin ≈ 0.0 && ext.ymax ≈ 8.0
     res = EcologicalInterfaces.spatial_resolution(g)
     @test res.dx ≈ 1.0 && res.dy ≈ 1.0
+    @test EcologicalInterfaces.spatial_orientation(g) === :south_up
+    pred_ori = SpatialPrediction(g,
+                                 [mask[i, j] ? temp[i, j] : NaN for i in 1:ny, j in 1:nx])
+    @test EcologicalInterfaces.spatial_orientation(pred_ori) === :south_up
     @test g == EnvironmentalGrid(xs, ys, (; temp, rain); mask, crs="EPSG:4326")
     @test hash(g) == hash(EnvironmentalGrid(xs, ys, (; temp, rain); mask, crs="EPSG:4326"))
 
@@ -48,12 +52,14 @@
     # Restrict & coarsen
     sub = restrict_grid(g, (2.0, 6.0), (2.0, 5.0))
     @test length(sub.xs) == 4 && length(sub.ys) == 3
+    @test EcologicalInterfaces.spatial_orientation(sub) === :south_up
     @test_throws SpatialDomainError restrict_grid(g, (20.0, 30.0), (0.0, 5.0))
 
     coarse = coarsen_grid(g, 2)
     @test size(coarse.mask) == (4, 5)
     @test coarse.xs ≈ [1.0, 3.0, 5.0, 7.0, 9.0]
     @test coarse.ys ≈ [1.0, 3.0, 5.0, 7.0]
+    @test EcologicalInterfaces.spatial_orientation(coarse) === :south_up
     @test coarsen_grid(g, 1) == g
     @test_throws SpatialDomainError coarsen_grid(g, 0)
 

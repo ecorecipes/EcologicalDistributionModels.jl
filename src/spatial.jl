@@ -17,9 +17,10 @@ Immutable 2D raster-like environmental covariate grid implementing
   `"EPSG:4326"`).
 - `layer_names::Vector{Symbol}`: canonical ordered list of layer names.
 
-Supports `EcologicalInterfaces.spatial_crs`, `spatial_extent`, and `spatial_resolution`,
-together with [`extract_covariates`](@ref), [`restrict_grid`](@ref), [`coarsen_grid`](@ref),
-[`grid_to_table`](@ref), and [`background_quadrature`](@ref).
+Supports `EcologicalInterfaces.spatial_crs`, `spatial_extent`, `spatial_resolution`, and
+`spatial_orientation` (always `:south_up`, since row `1` corresponds to minimum `y` and `ys`
+is strictly increasing), together with [`extract_covariates`](@ref), [`restrict_grid`](@ref),
+[`coarsen_grid`](@ref), [`grid_to_table`](@ref), and [`background_quadrature`](@ref).
 """
 struct EnvironmentalGrid <: EcologicalInterfaces.AbstractSpatialDomain
     xs::Vector{Float64}
@@ -140,6 +141,8 @@ function EcologicalInterfaces.spatial_resolution(g::EnvironmentalGrid)
     dy = length(g.ys) > 1 ? mean(diff(g.ys)) : 1.0
     return (; dx, dy)
 end
+
+EcologicalInterfaces.spatial_orientation(::EnvironmentalGrid) = :south_up
 
 function _nearest_index(v::Vector{Float64}, x::Float64)
     n = length(v)
@@ -553,6 +556,8 @@ Fields:
 - `scale::Symbol`: prediction scale (e.g. `:cloglog`, `:logistic`, `:response`, `:intensity`,
   `:relative`, `:raw`, `:richness`).
 - `model_type::Symbol`: name of the model that produced the prediction.
+
+Supports `EcologicalInterfaces.spatial_orientation`, delegating to `grid` (`:south_up`).
 """
 struct SpatialPrediction
     grid::EnvironmentalGrid
@@ -579,4 +584,8 @@ struct SpatialPrediction
         end
         return new(grid, copy(V), S, scale, model_type)
     end
+end
+
+function EcologicalInterfaces.spatial_orientation(p::SpatialPrediction)
+    return EcologicalInterfaces.spatial_orientation(p.grid)
 end

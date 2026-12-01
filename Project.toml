@@ -1,6 +1,6 @@
 name = "EcologicalDistributionModels"
 uuid = "a69108ca-53ef-4d25-a6a1-2a08c7343dec"
-version = "0.1.0"
+version = "0.1.1"
 authors = ["Simon Frost"]
 
 [deps]
@@ -45,7 +45,7 @@ BayesianAdditiveRegressionTrees = "0.1"
 DataFrames = "1"
 DecisionAnalysis = "0.1"
 Distributions = "0.25"
-EcologicalInterfaces = "0.1"
+EcologicalInterfaces = "0.1.2"
 ForwardDiff = "1"
 GAM = "0.3"
 JSON = "1"
