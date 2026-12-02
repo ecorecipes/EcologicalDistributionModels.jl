@@ -35,8 +35,10 @@ Return the ordered output column names produced by [`transform_features`](@ref)`
 """
 feature_names(spec::FeatureSpec) = copy(spec.out_names)
 
-function _raw_feature_matrix(X::Matrix{Float64}, classes::Vector{Symbol},
-                             hinge_knots::Vector{Vector{Float64}})
+function _raw_feature_matrix(
+        X::Matrix{Float64}, classes::Vector{Symbol},
+        hinge_knots::Vector{Vector{Float64}}
+    )
     n, p = size(X)
     cols = Vector{Float64}[]
     if :linear in classes
@@ -76,9 +78,11 @@ end
 Fit a [`FeatureSpec`](@ref) on reference covariate matrix `X` (`n × p`), recording interior
 hinge quantiles and feature means/standard deviations for out-of-sample projection.
 """
-function build_feature_spec(X::AbstractMatrix; covariate_names=nothing,
-                            classes::AbstractVector{Symbol}=Symbol[:linear],
-                            n_hinges::Integer=4, standardize::Bool=true)
+function build_feature_spec(
+        X::AbstractMatrix; covariate_names = nothing,
+        classes::AbstractVector{Symbol} = Symbol[:linear],
+        n_hinges::Integer = 4, standardize::Bool = true
+    )
     Xf = _check_finite_matrix(X, :X)
     n, p = size(Xf)
     n >= 1 && p >= 1 || throw(ArgumentError("X must be non-empty, got size $(size(Xf))"))
@@ -134,9 +138,9 @@ function build_feature_spec(X::AbstractMatrix; covariate_names=nothing,
         for j in 1:d
             col = view(Φ, :, j)
             μ = mean(col)
-            σ = length(col) > 1 ? std(col; corrected=false) : 1.0
+            σ = length(col) > 1 ? std(col; corrected = false) : 1.0
             means[j] = μ
-            scales[j] = σ > 1e-12 ? σ : 1.0
+            scales[j] = σ > 1.0e-12 ? σ : 1.0
         end
     end
     return FeatureSpec(cnames, cls, hinge_knots, standardize, means, scales, out_names)
@@ -152,8 +156,12 @@ function transform_features(spec::FeatureSpec, X::AbstractMatrix)
     Xf = _check_finite_matrix(X, :X)
     p = length(spec.covariate_names)
     size(Xf, 2) == p ||
-        throw(ExtrapolationError(:X, size(Xf, 2),
-                                 "expected $p covariates matching FeatureSpec, got $(size(Xf, 2))"))
+        throw(
+        ExtrapolationError(
+            :X, size(Xf, 2),
+            "expected $p covariates matching FeatureSpec, got $(size(Xf, 2))"
+        )
+    )
     Φ = _raw_feature_matrix(Xf, spec.classes, spec.hinge_knots)
     if spec.standardize
         @inbounds for j in axes(Φ, 2)

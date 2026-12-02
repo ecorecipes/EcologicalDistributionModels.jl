@@ -21,6 +21,7 @@ end
 
 @testset "EcologicalDistributionModels.jl" begin
     include("test_aqua.jl")
+    include("test_jet.jl")
     include("test_docstrings.jl")
     include("test_spatial_and_features.jl")
     include("test_models.jl")

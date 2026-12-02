@@ -44,6 +44,7 @@ Rscript validation/sdm_reference.R
 
 ## Style
 
-`JuliaFormatter` v2 (`style = "yas"`); `snake_case` functions, `CamelCase` types, leading
-underscore for internals; British spelling in prose and American in identifiers; no emojis;
-typed exceptions under `DistributionModelError`; seeded `Random.Xoshiro` everywhere.
+`Runic.jl` (`julia --project=@runic -m Runic --inplace .`); `snake_case` functions,
+`CamelCase` types, leading underscore for internals; British spelling in prose and American
+in identifiers; no emojis; typed exceptions under `DistributionModelError`; seeded
+`Random.Xoshiro` everywhere.

@@ -47,12 +47,12 @@ end
 
 @inline function _log_norm_cdf(z::Real)
     if z > -6.0
-        return log(max(_norm_cdf(z), 1e-300))
+        return log(max(_norm_cdf(z), 1.0e-300))
     else
         # Asymptotic Mills-ratio expansion: log Φ(z) ≈ -z^2/2 - log(-z) - 0.5*log(2π) + log(1 - 1/z^2)
         z2 = z * z
         return -0.5 * z2 - log(-z) - 0.5 * log(2.0 * pi) +
-               log1p(-1.0 / z2 + 3.0 / (z2 * z2))
+            log1p(-1.0 / z2 + 3.0 / (z2 * z2))
     end
 end
 
@@ -125,16 +125,24 @@ end
 Optimise a smooth negative log-likelihood `negll(θ)` with exact `ForwardDiff` gradients
 (and Newton refinement when small-dimensional), returning `(θ_hat, f_min, converged, H)`.
 """
-function _optimize_mle(negll, θ0::Vector{Float64}; model_name::Symbol=:sdm,
-                       max_iter::Int=1000, g_tol::Float64=1e-9,
-                       use_newton::Bool=length(θ0) <= 60)
+function _optimize_mle(
+        negll, θ0::Vector{Float64}; model_name::Symbol = :sdm,
+        max_iter::Int = 1000, g_tol::Float64 = 1.0e-9,
+        use_newton::Bool = length(θ0) <= 60
+    )
     p = length(θ0)
     v0 = negll(θ0)
     isfinite(v0) ||
-        throw(FittingError(model_name,
-                           "initial negative log-likelihood is non-finite ($v0)"))
-    opts = Optim.Options(; iterations=max_iter, g_tol=g_tol, f_reltol=1e-13,
-                         x_abstol=1e-12, allow_f_increases=true)
+        throw(
+        FittingError(
+            model_name,
+            "initial negative log-likelihood is non-finite ($v0)"
+        )
+    )
+    opts = Optim.Options(;
+        iterations = max_iter, g_tol = g_tol, f_reltol = 1.0e-13,
+        x_abstol = 1.0e-12, allow_f_increases = true
+    )
     grad_fn = _ADGradient(negll)
     res = Optim.optimize(negll, grad_fn, θ0, Optim.LBFGS(), opts)
     θ = Vector{Float64}(Optim.minimizer(res))
@@ -143,13 +151,15 @@ function _optimize_mle(negll, θ0::Vector{Float64}; model_name::Symbol=:sdm,
     # Polish with NewtonTrustRegion if moderately sized and gradient is not yet at machine scale
     if use_newton && p <= 60
         g_norm = norm(ForwardDiff.gradient(negll, θ), Inf)
-        if !conv || g_norm > 1e-10
+        if !conv || g_norm > 1.0e-10
             try
                 hess_fn = _ADHessian(negll)
                 td = Optim.TwiceDifferentiable(negll, grad_fn, hess_fn, θ)
-                res2 = Optim.optimize(td, θ, Optim.NewtonTrustRegion(),
-                                      Optim.Options(; iterations=200, g_tol=1e-12))
-                if isfinite(Optim.minimum(res2)) && Optim.minimum(res2) <= fmin + 1e-10
+                res2 = Optim.optimize(
+                    td, θ, Optim.NewtonTrustRegion(),
+                    Optim.Options(; iterations = 200, g_tol = 1.0e-12)
+                )
+                if isfinite(Optim.minimum(res2)) && Optim.minimum(res2) <= fmin + 1.0e-10
                     θ = Vector{Float64}(Optim.minimizer(res2))
                     fmin = Float64(Optim.minimum(res2))
                     conv = conv || Optim.converged(res2)
@@ -164,13 +174,13 @@ function _optimize_mle(negll, θ0::Vector{Float64}; model_name::Symbol=:sdm,
     return θ, fmin, conv, H_sym
 end
 
-function _hessian_vcov(H::Matrix{Float64}; ridge::Float64=1e-10)
+function _hessian_vcov(H::Matrix{Float64}; ridge::Float64 = 1.0e-10)
     p = size(H, 1)
     p == 0 && return zeros(0, 0), Float64[], true
     all(isfinite, H) || return fill(NaN, p, p), fill(NaN, p), false
     F = eigen(Symmetric(H))
     min_ev = minimum(F.values)
-    is_pd = min_ev > 1e-12
+    is_pd = min_ev > 1.0e-12
     vals = [max(ev, ridge) for ev in F.values]
     V = F.vectors * Diagonal(1.0 ./ vals) * F.vectors'
     V_sym = Matrix{Float64}(0.5 .* (V .+ V'))
@@ -178,8 +188,10 @@ function _hessian_vcov(H::Matrix{Float64}; ridge::Float64=1e-10)
     return V_sym, se, is_pd
 end
 
-function _mvnormal_draws(rng::AbstractRNG, μ::AbstractVector{Float64},
-                         Σ::AbstractMatrix{Float64}, n_draws::Int)
+function _mvnormal_draws(
+        rng::AbstractRNG, μ::AbstractVector{Float64},
+        Σ::AbstractMatrix{Float64}, n_draws::Int
+    )
     p = length(μ)
     Z = randn(rng, p, n_draws)
     if p == 0
@@ -191,14 +203,14 @@ function _mvnormal_draws(rng::AbstractRNG, μ::AbstractVector{Float64},
     return μ .+ L * Z
 end
 
-function _draw_rng(seed::Integer, rng::Union{Nothing,AbstractRNG})
+function _draw_rng(seed::Integer, rng::Union{Nothing, AbstractRNG})
     return rng === nothing ? Xoshiro(Int(seed)) : rng
 end
 
 # 15-point probabilists' Gauss-Hermite nodes and weights for E_{Z ~ N(0, 1)}[g(Z)].
 # Golub-Welsch tridiagonal eigendecomposition of the Hermite Jacobi matrix: exact for
 # polynomials up to degree 2n - 1 (degree 29 here).
-function _gauss_hermite_stdnormal(n::Int=15)
+function _gauss_hermite_stdnormal(n::Int = 15)
     off = [sqrt(Float64(k)) for k in 1:(n - 1)]
     J = SymTridiagonal(zeros(n), off)
     F = eigen(J)

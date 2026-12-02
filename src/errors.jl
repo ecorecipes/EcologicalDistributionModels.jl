@@ -21,8 +21,10 @@ struct SpatialDomainError <: DistributionModelError
 end
 
 function Base.showerror(io::IO, e::SpatialDomainError)
-    print(io, "SpatialDomainError on `", e.field, "` (value=", repr(e.value), "): ",
-          e.detail)
+    print(
+        io, "SpatialDomainError on `", e.field, "` (value=", repr(e.value), "): ",
+        e.detail
+    )
     return nothing
 end
 
@@ -39,8 +41,10 @@ struct ExtrapolationError <: DistributionModelError
 end
 
 function Base.showerror(io::IO, e::ExtrapolationError)
-    print(io, "ExtrapolationError on `", e.variable, "` (value=", repr(e.value), "): ",
-          e.detail)
+    print(
+        io, "ExtrapolationError on `", e.variable, "` (value=", repr(e.value), "): ",
+        e.detail
+    )
     return nothing
 end
 
@@ -72,7 +76,9 @@ struct MissingSDMExtensionError <: DistributionModelError
 end
 
 function Base.showerror(io::IO, e::MissingSDMExtensionError)
-    print(io, "MissingSDMExtensionError: `", e.operation, "` requires `using ", e.package,
-          "` to load its weak-dependency extension.")
+    print(
+        io, "MissingSDMExtensionError: `", e.operation, "` requires `using ", e.package,
+        "` to load its weak-dependency extension."
+    )
     return nothing
 end

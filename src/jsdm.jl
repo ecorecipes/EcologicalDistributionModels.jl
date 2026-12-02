@@ -123,7 +123,7 @@ end
         logf = _log_norm_cdf(z)
         if z > -6.0
             phi = exp(-0.5 * z * z) / sqrt(2.0 * pi)
-            Φ = max(_norm_cdf(z), 1e-300)
+            Φ = max(_norm_cdf(z), 1.0e-300)
             psi = phi / Φ
         else
             # Accurate Mills ratio inverse for extreme negative z: -z - 1/z + 2/z^3
@@ -135,8 +135,10 @@ end
     end
 end
 
-function _jsdm_elbo_and_grad!(G::Union{Nothing,Vector{Float64}}, obj::_JSDMVaObjective,
-                              θ::Vector{Float64})
+function _jsdm_elbo_and_grad!(
+        G::Union{Nothing, Vector{Float64}}, obj::_JSDMVaObjective,
+        θ::Vector{Float64}
+    )
     lay = obj.lay
     n, S, p, q = lay.n, lay.S, lay.p, lay.q
     G !== nothing && fill!(G, 0.0)
@@ -149,9 +151,9 @@ function _jsdm_elbo_and_grad!(G::Union{Nothing,Vector{Float64}}, obj::_JSDMVaObj
         zeros(Float64, n, 0)
 
     # Accumulators for gradients of α, B, Λ
-    g_α = G === nothing ? nothing : zeros(Float64, S)
-    g_B = G === nothing ? nothing : zeros(Float64, p, S)
-    g_Λ = G === nothing ? nothing : zeros(Float64, S, q)
+    g_α = G === nothing ? zeros(Float64, 0) : zeros(Float64, S)
+    g_B = G === nothing ? zeros(Float64, 0, 0) : zeros(Float64, p, S)
+    g_Λ = G === nothing ? zeros(Float64, 0, 0) : zeros(Float64, S, q)
 
     elbo = -obj.log_fact_Y
     L = zeros(Float64, q, q)
@@ -302,8 +304,10 @@ function (g::_JSDMG!)(G::Vector{Float64}, θ::Vector{Float64})
     return G
 end
 
-function _jsdm_init(Y::Matrix{Float64}, X::Matrix{Float64}, family::Symbol, link::Symbol,
-                    lay::_JSDMLayout, rng::AbstractRNG)
+function _jsdm_init(
+        Y::Matrix{Float64}, X::Matrix{Float64}, family::Symbol, link::Symbol,
+        lay::_JSDMLayout, rng::AbstractRNG
+    )
     n, S, p, q = lay.n, lay.S, lay.p, lay.q
     θ0 = zeros(Float64, lay.total)
     R = zeros(Float64, n, S)
@@ -328,8 +332,10 @@ function _jsdm_init(Y::Matrix{Float64}, X::Matrix{Float64}, family::Symbol, link
                 μ_hat = exp.(η)
                 R[:, j] .= clamp.((yj .- μ_hat) ./ sqrt.(μ_hat .+ 1.0), -3.0, 3.0)
             else
-                R[:, j] .= clamp.((yj .- max(μj, 0.1)) ./ sqrt(max(μj, 0.1) + 1.0), -3.0,
-                                  3.0)
+                R[:, j] .= clamp.(
+                    (yj .- max(μj, 0.1)) ./ sqrt(max(μj, 0.1) + 1.0), -3.0,
+                    3.0
+                )
             end
         else
             pj = clamp(mean(yj), 0.05, 0.95)
@@ -345,8 +351,10 @@ function _jsdm_init(Y::Matrix{Float64}, X::Matrix{Float64}, family::Symbol, link
                 end
                 η = X_aug * b
                 p_hat = link === :logit ? logistic.(η) : _norm_cdf.(η)
-                R[:, j] .= clamp.((yj .- p_hat) ./ sqrt.(p_hat .* (1.0 .- p_hat) .+ 0.05),
-                                  -3.0, 3.0)
+                R[:, j] .= clamp.(
+                    (yj .- p_hat) ./ sqrt.(p_hat .* (1.0 .- p_hat) .+ 0.05),
+                    -3.0, 3.0
+                )
             else
                 θ0[j] = αj
                 R[:, j] .= clamp.((yj .- pj) ./ sqrt(pj * (1.0 - pj) + 0.05), -3.0, 3.0)
@@ -361,7 +369,7 @@ function _jsdm_init(Y::Matrix{Float64}, X::Matrix{Float64}, family::Symbol, link
         U0 = zeros(Float64, n, q)
         Λ0 = zeros(Float64, S, q)
         for r in 1:k_use
-            s_val = sqrt(max(F.S[r], 1e-4) / sqrt(Float64(n * S)))
+            s_val = sqrt(max(F.S[r], 1.0e-4) / sqrt(Float64(n * S)))
             U0[:, r] .= F.U[:, r] .* sqrt(Float64(n))
             Λ0[:, r] .= F.V[:, r] .* (F.S[r] / sqrt(Float64(n)))
         end
@@ -428,13 +436,15 @@ Supports:
 
 Returns an immutable [`JSDMModel`](@ref).
 """
-function fit_jsdm(Y::AbstractMatrix,
-                  X::Union{Nothing,AbstractMatrix}=nothing;
-                  n_latent::Integer=2, family::Symbol=:bernoulli,
-                  link::Symbol=(family === :poisson ? :log : :probit),
-                  species_names=nothing, covariate_names=nothing,
-                  lambda::Real=1e-4, max_iter::Integer=800,
-                  rng::AbstractRNG=Xoshiro(1))
+function fit_jsdm(
+        Y::AbstractMatrix,
+        X::Union{Nothing, AbstractMatrix} = nothing;
+        n_latent::Integer = 2, family::Symbol = :bernoulli,
+        link::Symbol = (family === :poisson ? :log : :probit),
+        species_names = nothing, covariate_names = nothing,
+        lambda::Real = 1.0e-4, max_iter::Integer = 800,
+        rng::AbstractRNG = Xoshiro(1)
+    )
     family in (:bernoulli, :poisson) ||
         throw(ArgumentError("family must be :bernoulli or :poisson, got :$family"))
     if family === :poisson
@@ -475,8 +485,10 @@ function fit_jsdm(Y::AbstractMatrix,
 
     f_fn = _JSDMF(obj)
     g_fn = _JSDMG!(obj)
-    opts = Optim.Options(; iterations=Int(max_iter), g_tol=1e-6, f_reltol=1e-11,
-                         allow_f_increases=true)
+    opts = Optim.Options(;
+        iterations = Int(max_iter), g_tol = 1.0e-6, f_reltol = 1.0e-11,
+        allow_f_increases = true
+    )
     res = Optim.optimize(f_fn, g_fn, θ0, Optim.LBFGS(), opts)
     θ_hat = Vector{Float64}(Optim.minimizer(res))
     conv = Optim.converged(res)
@@ -487,11 +499,11 @@ function fit_jsdm(Y::AbstractMatrix,
 
     α_hat = copy(θ_hat[1:S])
     B_hat = p > 0 ? copy(reshape(θ_hat[(lay.off_beta + 1):(lay.off_beta + p * S)], p, S)) :
-            zeros(Float64, 0, S)
+        zeros(Float64, 0, S)
     Λ_hat = zeros(Float64, S, q)
     q > 0 && _jsdm_unpack_loadings!(Λ_hat, θ_hat, lay)
     A_hat = q > 0 ? copy(reshape(θ_hat[(lay.off_a + 1):(lay.off_a + n * q)], n, q)) :
-            zeros(Float64, n, 0)
+        zeros(Float64, n, 0)
     A_sd = zeros(Float64, n, q)
     if q > 0
         L_tmp = zeros(Float64, q, q)
@@ -518,16 +530,20 @@ function fit_jsdm(Y::AbstractMatrix,
     aic_val = -2.0 * ll + 2.0 * n_params
     aicc_val = _aicc(ll, n_params, n * S)
     bic_val = -2.0 * ll + n_params * log(Float64(n * S))
-    return JSDMModel(family, link, n, S, p, q, α_hat, B_hat, Λ_hat, A_hat, A_sd, snames,
-                     cnames, ll, aic_val, aicc_val, bic_val, n_params, lam, conv)
+    return JSDMModel(
+        family, link, n, S, p, q, α_hat, B_hat, Λ_hat, A_hat, A_sd, snames,
+        cnames, ll, aic_val, aicc_val, bic_val, n_params, lam, conv
+    )
 end
 
 function fit_jsdm(data::OccurrenceDataset; kwargs...)
     data.kind === :community ||
         throw(ArgumentError("fit_jsdm requires a :community dataset, got :$(data.kind)"))
-    return fit_jsdm(data.response::Matrix{Float64}, data.covariates;
-                    species_names=data.species_names,
-                    covariate_names=data.covariate_names, kwargs...)
+    return fit_jsdm(
+        data.response::Matrix{Float64}, data.covariates;
+        species_names = data.species_names,
+        covariate_names = data.covariate_names, kwargs...
+    )
 end
 
 function _cov2cor_safe(Σ::Matrix{Float64})
@@ -537,7 +553,7 @@ function _cov2cor_safe(Σ::Matrix{Float64})
     for j in 1:S, i in 1:S
         if i == j
             R[i, j] = 1.0
-        elseif d[i] > 1e-12 && d[j] > 1e-12
+        elseif d[i] > 1.0e-12 && d[j] > 1.0e-12
             R[i, j] = clamp(Σ[i, j] / (d[i] * d[j]), -1.0, 1.0)
         else
             R[i, j] = 0.0
@@ -556,11 +572,15 @@ environmental covariates `X`.
 function environmental_correlation(jsdm::JSDMModel, X::AbstractMatrix)
     Xf = _check_finite_matrix(X, :X)
     size(Xf, 2) == jsdm.n_covariates ||
-        throw(ExtrapolationError(:X, size(Xf, 2),
-                                 "expected $(jsdm.n_covariates) covariates, got $(size(Xf, 2))"))
+        throw(
+        ExtrapolationError(
+            :X, size(Xf, 2),
+            "expected $(jsdm.n_covariates) covariates, got $(size(Xf, 2))"
+        )
+    )
     jsdm.n_covariates == 0 && return Matrix{Float64}(I, jsdm.n_species, jsdm.n_species)
     E = Xf * jsdm.beta
-    Σ = cov(E; dims=1)
+    Σ = cov(E; dims = 1)
     return _cov2cor_safe(Matrix{Float64}(Σ))
 end
 
@@ -577,7 +597,7 @@ from the fitted latent factor loadings ``\\Lambda``.
   ``\\operatorname{cov2cor}(\\Lambda \\Lambda^\\top + \\sigma_e^2 I_S)`` (total latent
   probit/logit correlation, as in Ovaskainen et al. 2017).
 """
-function residual_correlation(jsdm::JSDMModel; include_error::Bool=false)
+function residual_correlation(jsdm::JSDMModel; include_error::Bool = false)
     S = jsdm.n_species
     jsdm.n_latent == 0 && return Matrix{Float64}(I, S, S)
     Σ = jsdm.loadings * jsdm.loadings'
@@ -605,12 +625,18 @@ Returns a `NamedTuple` containing:
   for latent biotic co-occurrence across species, and
 - `expected_abundance`: `n_new × S` matrix of expected counts (for `:poisson`, else `species_prob`).
 """
-function species_richness_predict(jsdm::JSDMModel, X_new::AbstractMatrix;
-                                  n_draws::Integer=500, rng::AbstractRNG=Xoshiro(1))
+function species_richness_predict(
+        jsdm::JSDMModel, X_new::AbstractMatrix;
+        n_draws::Integer = 500, rng::AbstractRNG = Xoshiro(1)
+    )
     Xf = _check_finite_matrix(X_new, :X_new)
     size(Xf, 2) == jsdm.n_covariates ||
-        throw(ExtrapolationError(:X_new, size(Xf, 2),
-                                 "expected $(jsdm.n_covariates) covariates, got $(size(Xf, 2))"))
+        throw(
+        ExtrapolationError(
+            :X_new, size(Xf, 2),
+            "expected $(jsdm.n_covariates) covariates, got $(size(Xf, 2))"
+        )
+    )
     nd = Int(n_draws)
     nd >= 10 || throw(ArgumentError("n_draws must be >= 10, got $n_draws"))
     n_new = size(Xf, 1)
@@ -644,8 +670,10 @@ function species_richness_predict(jsdm::JSDMModel, X_new::AbstractMatrix;
         for i in 1:n_new
             rich_sd[i] = sqrt(sum(sp_prob[i, j] * (1.0 - sp_prob[i, j]) for j in 1:S))
         end
-        return (; species_prob=sp_prob, expected_richness=vec(sum(sp_prob; dims=2)),
-                richness_sd=rich_sd, expected_abundance=exp_ab)
+        return (;
+            species_prob = sp_prob, expected_richness = vec(sum(sp_prob; dims = 2)),
+            richness_sd = rich_sd, expected_abundance = exp_ab,
+        )
     end
 
     # Monte Carlo integration over u ~ N(0, I_q) captures full co-occurrence covariance in richness SD
@@ -682,8 +710,10 @@ function species_richness_predict(jsdm::JSDMModel, X_new::AbstractMatrix;
     end
     sp_prob ./= nd
     exp_ab ./= nd
-    return (; species_prob=sp_prob, expected_richness=vec(sum(sp_prob; dims=2)),
-            richness_sd=rich_sd, expected_abundance=exp_ab)
+    return (;
+        species_prob = sp_prob, expected_richness = vec(sum(sp_prob; dims = 2)),
+        richness_sd = rich_sd, expected_abundance = exp_ab,
+    )
 end
 
 """
@@ -697,16 +727,20 @@ co-occurrence (`r_res`).
 Pairs with `|r_env| >= threshold` or `|r_res| >= threshold` are classified as
 `:abiotic_and_biotic`, `:abiotic_only`, `:biotic_only`, or `:weak`.
 """
-function cooccurrence_summary(jsdm::JSDMModel, X::AbstractMatrix;
-                              threshold::Real=0.3, include_error::Bool=false)
+function cooccurrence_summary(
+        jsdm::JSDMModel, X::AbstractMatrix;
+        threshold::Real = 0.3, include_error::Bool = false
+    )
     thr = Float64(threshold)
     (isfinite(thr) && 0.0 <= thr <= 1.0) ||
         throw(ArgumentError("threshold must lie in [0, 1], got $threshold"))
     R_env = environmental_correlation(jsdm, X)
     R_res = residual_correlation(jsdm; include_error)
     S = jsdm.n_species
-    rows = NamedTuple{(:species_a, :species_b, :r_env, :r_res, :classification),
-                      Tuple{Symbol,Symbol,Float64,Float64,Symbol}}[]
+    rows = NamedTuple{
+        (:species_a, :species_b, :r_env, :r_res, :classification),
+        Tuple{Symbol, Symbol, Float64, Float64, Symbol},
+    }[]
     for j in 1:(S - 1), k in (j + 1):S
         re = R_env[j, k]
         rr = R_res[j, k]
@@ -721,9 +755,13 @@ function cooccurrence_summary(jsdm::JSDMModel, X::AbstractMatrix;
         else
             :weak
         end
-        push!(rows,
-              (; species_a=jsdm.species_names[j], species_b=jsdm.species_names[k],
-               r_env=re, r_res=rr, classification=cls))
+        push!(
+            rows,
+            (;
+                species_a = jsdm.species_names[j], species_b = jsdm.species_names[k],
+                r_env = re, r_res = rr, classification = cls,
+            )
+        )
     end
     return rows
 end
@@ -739,11 +777,13 @@ slopes `beta` (`p × S`), and latent factor loadings `loadings` (`S × q`).
 
 Returns `(; Y, U, eta, R_env, R_res)`.
 """
-function simulate_jsdm(X::AbstractMatrix, alpha::AbstractVector{<:Real},
-                       beta::AbstractMatrix{<:Real}, loadings::AbstractMatrix{<:Real};
-                       family::Symbol=:bernoulli,
-                       link::Symbol=(family === :poisson ? :log : :probit),
-                       rng::AbstractRNG=Xoshiro(1))
+function simulate_jsdm(
+        X::AbstractMatrix, alpha::AbstractVector{<:Real},
+        beta::AbstractMatrix{<:Real}, loadings::AbstractMatrix{<:Real};
+        family::Symbol = :bernoulli,
+        link::Symbol = (family === :poisson ? :log : :probit),
+        rng::AbstractRNG = Xoshiro(1)
+    )
     family in (:bernoulli, :poisson) ||
         throw(ArgumentError("family must be :bernoulli or :poisson, got :$family"))
     Xf = _check_finite_matrix(X, :X)
@@ -769,8 +809,8 @@ function simulate_jsdm(X::AbstractMatrix, alpha::AbstractVector{<:Real},
             Y[i, j] = rand(rng) < _norm_cdf(η[i, j]) ? 1.0 : 0.0
         end
     end
-    R_env = p > 0 ? _cov2cor_safe(Matrix{Float64}(cov(Xf * B; dims=1))) :
-            Matrix{Float64}(I, S, S)
+    R_env = p > 0 ? _cov2cor_safe(Matrix{Float64}(cov(Xf * B; dims = 1))) :
+        Matrix{Float64}(I, S, S)
     R_res = q > 0 ? _cov2cor_safe(Λ * Λ') : Matrix{Float64}(I, S, S)
-    return (; Y, U, eta=η, R_env, R_res)
+    return (; Y, U, eta = η, R_env, R_res)
 end

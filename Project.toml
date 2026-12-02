@@ -48,6 +48,7 @@ Distributions = "0.25"
 EcologicalInterfaces = "0.1.2"
 ForwardDiff = "1"
 GAM = "0.3"
+JET = "0.11, 0.12, 0.13"
 JSON = "0.21, 1"
 LinearAlgebra = "1"
 LogExpFunctions = "1"
@@ -70,9 +71,10 @@ BayesianAdditiveRegressionTrees = "e29c7508-f4c5-4b16-af77-a4fecfb7735a"
 DataFrames = "a93c6f00-e57d-5684-b7b6-d8193f3e46c0"
 DecisionAnalysis = "6a9d793e-d09c-4461-8cb4-55c12d181024"
 GAM = "f5b95e24-6450-466f-92b1-fee0c65c0d6b"
+JET = "c3a54625-cd67-489e-a8e7-0a5a0ff4e31b"
 JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
 ResilienceCore = "e31f93f6-99b1-4a70-b0c5-c402beffe4e1"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
-test = ["Aqua", "BayesianAdditiveRegressionTrees", "DataFrames", "DecisionAnalysis", "GAM", "JSON", "ResilienceCore", "Test"]
+test = ["Aqua", "BayesianAdditiveRegressionTrees", "DataFrames", "DecisionAnalysis", "GAM", "JET", "JSON", "ResilienceCore", "Test"]

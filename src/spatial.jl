@@ -25,14 +25,16 @@ is strictly increasing), together with [`extract_covariates`](@ref), [`restrict_
 struct EnvironmentalGrid <: EcologicalInterfaces.AbstractSpatialDomain
     xs::Vector{Float64}
     ys::Vector{Float64}
-    layers::Dict{Symbol,Matrix{Float64}}
+    layers::Dict{Symbol, Matrix{Float64}}
     mask::BitMatrix
-    crs::Union{Nothing,String}
+    crs::Union{Nothing, String}
     layer_names::Vector{Symbol}
-    function EnvironmentalGrid(xs::AbstractVector{<:Real}, ys::AbstractVector{<:Real},
-                               layers::Union{AbstractDict,NamedTuple};
-                               mask::Union{Nothing,AbstractMatrix{Bool}}=nothing,
-                               crs::Union{Nothing,AbstractString}=nothing)
+    function EnvironmentalGrid(
+            xs::AbstractVector{<:Real}, ys::AbstractVector{<:Real},
+            layers::Union{AbstractDict, NamedTuple};
+            mask::Union{Nothing, AbstractMatrix{Bool}} = nothing,
+            crs::Union{Nothing, AbstractString} = nothing
+        )
         xv = Float64.(collect(xs))
         yv = Float64.(collect(ys))
         isempty(xv) &&
@@ -48,20 +50,28 @@ struct EnvironmentalGrid <: EcologicalInterfaces.AbstractSpatialDomain
         length(yv) > 1 && !all(>(0.0), diff(yv)) &&
             throw(SpatialDomainError(:ys, yv, "ys must be strictly increasing"))
         ny, nx = length(yv), length(xv)
-        dict = Dict{Symbol,Matrix{Float64}}()
+        dict = Dict{Symbol, Matrix{Float64}}()
         names = Symbol[]
         for (k, v) in pairs(layers)
             sym = Symbol(k)
             mat = Matrix{Float64}(v)
             size(mat) == (ny, nx) ||
-                throw(SpatialDomainError(sym, size(mat),
-                                         "layer :$sym has size $(size(mat)), expected ($ny, $nx)"))
+                throw(
+                SpatialDomainError(
+                    sym, size(mat),
+                    "layer :$sym has size $(size(mat)), expected ($ny, $nx)"
+                )
+            )
             dict[sym] = copy(mat)
             push!(names, sym)
         end
         isempty(dict) &&
-            throw(SpatialDomainError(:layers, names,
-                                     "at least one environmental layer is required"))
+            throw(
+            SpatialDomainError(
+                :layers, names,
+                "at least one environmental layer is required"
+            )
+        )
         if layers isa AbstractDict
             sort!(names)
         end
@@ -76,8 +86,12 @@ struct EnvironmentalGrid <: EcologicalInterfaces.AbstractSpatialDomain
             bm
         else
             size(mask) == (ny, nx) ||
-                throw(SpatialDomainError(:mask, size(mask),
-                                         "mask has size $(size(mask)), expected ($ny, $nx)"))
+                throw(
+                SpatialDomainError(
+                    :mask, size(mask),
+                    "mask has size $(size(mask)), expected ($ny, $nx)"
+                )
+            )
             BitMatrix(mask)
         end
         # Ensure every unmasked cell has finite values across all layers
@@ -85,8 +99,12 @@ struct EnvironmentalGrid <: EcologicalInterfaces.AbstractSpatialDomain
             mat = dict[sym]
             @inbounds for j in 1:nx, i in 1:ny
                 if m[i, j] && !isfinite(mat[i, j])
-                    throw(SpatialDomainError(sym, (i, j),
-                                             "unmasked cell ($i, $j) has non-finite value in layer :$sym"))
+                    throw(
+                        SpatialDomainError(
+                            sym, (i, j),
+                            "unmasked cell ($i, $j) has non-finite value in layer :$sym"
+                        )
+                    )
                 end
             end
         end
@@ -97,7 +115,7 @@ end
 
 function Base.:(==)(a::EnvironmentalGrid, b::EnvironmentalGrid)
     a.xs == b.xs && a.ys == b.ys && a.mask == b.mask && a.crs == b.crs &&
-    a.layer_names == b.layer_names || return false
+        a.layer_names == b.layer_names || return false
     for sym in a.layer_names
         isequal(a.layers[sym], b.layers[sym]) || return false
     end
@@ -133,7 +151,7 @@ EcologicalInterfaces.spatial_crs(g::EnvironmentalGrid) = g.crs
 function EcologicalInterfaces.spatial_extent(g::EnvironmentalGrid)
     xe = _cell_edges(g.xs)
     ye = _cell_edges(g.ys)
-    return (; xmin=xe[1], xmax=xe[end], ymin=ye[1], ymax=ye[end])
+    return (; xmin = xe[1], xmax = xe[end], ymin = ye[1], ymax = ye[end])
 end
 
 function EcologicalInterfaces.spatial_resolution(g::EnvironmentalGrid)
@@ -180,10 +198,12 @@ coordinates `[x y]`.
 - `oob = :error` throws [`SpatialDomainError`](@ref) for coordinates outside
   `spatial_extent(grid)`; `oob = :nan` fills out-of-bounds rows with `NaN`.
 """
-function extract_covariates(grid::EnvironmentalGrid, coords::AbstractMatrix;
-                            method::Symbol=:bilinear,
-                            layers::AbstractVector{Symbol}=grid.layer_names,
-                            oob::Symbol=:error)
+function extract_covariates(
+        grid::EnvironmentalGrid, coords::AbstractMatrix;
+        method::Symbol = :bilinear,
+        layers::AbstractVector{Symbol} = grid.layer_names,
+        oob::Symbol = :error
+    )
     method in (:nearest, :bilinear) ||
         throw(ArgumentError("method must be :nearest or :bilinear, got :$method"))
     oob in (:error, :nan) ||
@@ -203,10 +223,14 @@ function extract_covariates(grid::EnvironmentalGrid, coords::AbstractMatrix;
         x = Float64(coords[k, 1])
         y = Float64(coords[k, 2])
         if !(isfinite(x) && isfinite(y)) ||
-           x < ext.xmin || x > ext.xmax || y < ext.ymin || y > ext.ymax
+                x < ext.xmin || x > ext.xmax || y < ext.ymin || y > ext.ymax
             if oob === :error
-                throw(SpatialDomainError(:coords, (x, y),
-                                         "coordinate ($x, $y) lies outside grid extent $(ext)"))
+                throw(
+                    SpatialDomainError(
+                        :coords, (x, y),
+                        "coordinate ($x, $y) lies outside grid extent $(ext)"
+                    )
+                )
             else
                 for j in 1:p
                     out[k, j] = NaN
@@ -241,9 +265,9 @@ function extract_covariates(grid::EnvironmentalGrid, coords::AbstractMatrix;
                 for j in 1:p
                     M = mats[j]
                     val = (w00 > 0.0 ? w00 * M[iy0, ix0] : 0.0) +
-                          (w01 > 0.0 ? w01 * M[iy0, ix1] : 0.0) +
-                          (w10 > 0.0 ? w10 * M[iy1, ix0] : 0.0) +
-                          (w11 > 0.0 ? w11 * M[iy1, ix1] : 0.0)
+                        (w01 > 0.0 ? w01 * M[iy0, ix1] : 0.0) +
+                        (w10 > 0.0 ? w10 * M[iy1, ix0] : 0.0) +
+                        (w11 > 0.0 ? w11 * M[iy1, ix1] : 0.0)
                     out[k, j] = val * invw
                 end
             end
@@ -263,8 +287,10 @@ Restricting to the full grid returns an equal grid, and nested restrictions comp
 associatively. Throws
 [`SpatialDomainError`](@ref) if the sub-domain contains no grid cells.
 """
-function restrict_grid(grid::EnvironmentalGrid, x_bounds::Tuple{Real,Real},
-                       y_bounds::Tuple{Real,Real})
+function restrict_grid(
+        grid::EnvironmentalGrid, x_bounds::Tuple{Real, Real},
+        y_bounds::Tuple{Real, Real}
+    )
     xmin, xmax = Float64(x_bounds[1]), Float64(x_bounds[2])
     ymin, ymax = Float64(y_bounds[1]), Float64(y_bounds[2])
     xmin <= xmax ||
@@ -274,12 +300,22 @@ function restrict_grid(grid::EnvironmentalGrid, x_bounds::Tuple{Real,Real},
     ix = findall(x -> xmin <= x <= xmax, grid.xs)
     iy = findall(y -> ymin <= y <= ymax, grid.ys)
     (isempty(ix) || isempty(iy)) &&
-        throw(SpatialDomainError(:bounds, (x_bounds, y_bounds),
-                                 "restriction window contains no grid cell centres"))
-    new_layers = NamedTuple{Tuple(grid.layer_names)}(Tuple(grid.layers[s][iy, ix]
-                                                           for s in grid.layer_names))
-    return EnvironmentalGrid(grid.xs[ix], grid.ys[iy], new_layers;
-                             mask=grid.mask[iy, ix], crs=grid.crs)
+        throw(
+        SpatialDomainError(
+            :bounds, (x_bounds, y_bounds),
+            "restriction window contains no grid cell centres"
+        )
+    )
+    new_layers = NamedTuple{Tuple(grid.layer_names)}(
+        Tuple(
+            grid.layers[s][iy, ix]
+                for s in grid.layer_names
+        )
+    )
+    return EnvironmentalGrid(
+        grid.xs[ix], grid.ys[iy], new_layers;
+        mask = grid.mask[iy, ix], crs = grid.crs
+    )
 end
 
 """
@@ -297,8 +333,12 @@ function coarsen_grid(grid::EnvironmentalGrid, factor::Integer)
     f >= 1 || throw(SpatialDomainError(:factor, factor, "factor must be >= 1"))
     f == 1 && return grid
     (f <= ny && f <= nx) ||
-        throw(SpatialDomainError(:factor, factor,
-                                 "factor $f exceeds grid dimensions ($ny, $nx)"))
+        throw(
+        SpatialDomainError(
+            :factor, factor,
+            "factor $f exceeds grid dimensions ($ny, $nx)"
+        )
+    )
     ny_c = fld(ny, f)
     nx_c = fld(nx, f)
     xs_c = Vector{Float64}(undef, nx_c)
@@ -312,7 +352,7 @@ function coarsen_grid(grid::EnvironmentalGrid, factor::Integer)
         ys_c[i] = mean(view(grid.ys, rows))
     end
     mask_c = falses(ny_c, nx_c)
-    mats_c = Dict{Symbol,Matrix{Float64}}()
+    mats_c = Dict{Symbol, Matrix{Float64}}()
     for sym in grid.layer_names
         mats_c[sym] = fill(NaN, ny_c, nx_c)
     end
@@ -337,7 +377,7 @@ function coarsen_grid(grid::EnvironmentalGrid, factor::Integer)
         end
     end
     ordered = NamedTuple{Tuple(grid.layer_names)}(Tuple(mats_c[s] for s in grid.layer_names))
-    return EnvironmentalGrid(xs_c, ys_c, ordered; mask=mask_c, crs=grid.crs)
+    return EnvironmentalGrid(xs_c, ys_c, ordered; mask = mask_c, crs = grid.crs)
 end
 
 """
@@ -350,8 +390,10 @@ grid cell `indices`, and `layer_names` over all valid (`grid.mask == true`) cell
 Cell areas equal `Δx_j * Δy_i` from the midpoint cell edges, so `sum(weights)` equals the
 exact unmasked habitat area of `grid`.
 """
-function background_quadrature(grid::EnvironmentalGrid;
-                               layers::AbstractVector{Symbol}=grid.layer_names)
+function background_quadrature(
+        grid::EnvironmentalGrid;
+        layers::AbstractVector{Symbol} = grid.layer_names
+    )
     for sym in layers
         haskey(grid.layers, sym) ||
             throw(SpatialDomainError(:layers, sym, "layer :$sym not found in grid"))
@@ -383,8 +425,10 @@ function background_quadrature(grid::EnvironmentalGrid;
             covs[q, l] = mats[l][i, j]
         end
     end
-    return (; coords, covariates=covs, weights, indices=idx,
-            layer_names=collect(Symbol, layers))
+    return (;
+        coords, covariates = covs, weights, indices = idx,
+        layer_names = collect(Symbol, layers),
+    )
 end
 
 """
@@ -393,7 +437,7 @@ end
 Convert `grid` into a `Tables.jl`-compatible column table `(; x, y, area, <layers>...)`.
 When `masked_only=true` (default), only cells where `grid.mask` is `true` are included.
 """
-function grid_to_table(grid::EnvironmentalGrid; masked_only::Bool=true)
+function grid_to_table(grid::EnvironmentalGrid; masked_only::Bool = true)
     xe = _cell_edges(grid.xs)
     ye = _cell_edges(grid.ys)
     dx = diff(xe)
@@ -436,18 +480,24 @@ struct OccurrenceDataset
     coords::Matrix{Float64}
     covariates::Matrix{Float64}
     covariate_names::Vector{Symbol}
-    response::Union{Nothing,Vector{Float64},Matrix{Float64}}
+    response::Union{Nothing, Vector{Float64}, Matrix{Float64}}
     species_names::Vector{Symbol}
     effort::Vector{Float64}
-    function OccurrenceDataset(kind::Symbol, coords::AbstractMatrix,
-                               covariates::AbstractMatrix;
-                               response=nothing,
-                               covariate_names=nothing,
-                               species_names=nothing,
-                               effort::AbstractVector{<:Real}=ones(size(coords, 1)))
+    function OccurrenceDataset(
+            kind::Symbol, coords::AbstractMatrix,
+            covariates::AbstractMatrix;
+            response = nothing,
+            covariate_names = nothing,
+            species_names = nothing,
+            effort::AbstractVector{<:Real} = ones(size(coords, 1))
+        )
         kind in (:presence_only, :presence_absence, :abundance, :community) ||
-            throw(ArgumentError("kind must be :presence_only, :presence_absence, " *
-                                ":abundance, or :community; got :$kind"))
+            throw(
+            ArgumentError(
+                "kind must be :presence_only, :presence_absence, " *
+                    ":abundance, or :community; got :$kind"
+            )
+        )
         C = _check_finite_matrix(coords, :coords)
         X = _check_finite_matrix(covariates, :covariates)
         size(C, 2) == 2 ||
@@ -460,14 +510,18 @@ struct OccurrenceDataset
         length(eff) == n ||
             throw(ArgumentError("effort length $(length(eff)) must match $n records"))
         all(>(0.0), eff) ||
-            throw(SpatialDomainError(:effort, minimum(eff),
-                                     "all effort values must be positive"))
+            throw(
+            SpatialDomainError(
+                :effort, minimum(eff),
+                "all effort values must be positive"
+            )
+        )
         cnames = _clean_names(covariate_names, size(X, 2), "x")
         if kind === :presence_only
             response === nothing ||
                 throw(ArgumentError("presence_only dataset must have response = nothing"))
             snames = species_names === nothing ? Symbol[:species] :
-                     _clean_names(species_names, 1, "sp")
+                _clean_names(species_names, 1, "sp")
             return new(kind, copy(C), copy(X), cnames, nothing, snames, copy(eff))
         elseif kind === :presence_absence
             response isa AbstractVector ||
@@ -478,7 +532,7 @@ struct OccurrenceDataset
             all(v -> v == 0.0 || v == 1.0, y) ||
                 throw(ArgumentError("presence_absence response must contain only 0 and 1"))
             snames = species_names === nothing ? Symbol[:species] :
-                     _clean_names(species_names, 1, "sp")
+                _clean_names(species_names, 1, "sp")
             return new(kind, copy(C), copy(X), cnames, copy(y), snames, copy(eff))
         elseif kind === :abundance
             response isa AbstractVector ||
@@ -489,7 +543,7 @@ struct OccurrenceDataset
             all(>=(0.0), y) ||
                 throw(ArgumentError("abundance response must be nonnegative"))
             snames = species_names === nothing ? Symbol[:species] :
-                     _clean_names(species_names, 1, "sp")
+                _clean_names(species_names, 1, "sp")
             return new(kind, copy(C), copy(X), cnames, copy(y), snames, copy(eff))
         else
             response isa AbstractMatrix ||
@@ -513,8 +567,10 @@ separated by Euclidean distance at least `min_dist`.
 
 Uses a seeded `Xoshiro` random visiting order and returns sorted retained row indices.
 """
-function spatial_thin(coords::AbstractMatrix, min_dist::Real;
-                      rng::AbstractRNG=Xoshiro(1))
+function spatial_thin(
+        coords::AbstractMatrix, min_dist::Real;
+        rng::AbstractRNG = Xoshiro(1)
+    )
     C = _check_finite_matrix(coords, :coords)
     size(C, 2) == 2 ||
         throw(SpatialDomainError(:coords, size(C), "coords must have 2 columns [x y]"))
@@ -562,24 +618,34 @@ Supports `EcologicalInterfaces.spatial_orientation`, delegating to `grid` (`:sou
 struct SpatialPrediction
     grid::EnvironmentalGrid
     values::Matrix{Float64}
-    se::Union{Nothing,Matrix{Float64}}
+    se::Union{Nothing, Matrix{Float64}}
     scale::Symbol
     model_type::Symbol
-    function SpatialPrediction(grid::EnvironmentalGrid, values::AbstractMatrix{<:Real},
-                               se::Union{Nothing,AbstractMatrix{<:Real}}=nothing,
-                               scale::Symbol=:cloglog, model_type::Symbol=:sdm)
+    function SpatialPrediction(
+            grid::EnvironmentalGrid, values::AbstractMatrix{<:Real},
+            se::Union{Nothing, AbstractMatrix{<:Real}} = nothing,
+            scale::Symbol = :cloglog, model_type::Symbol = :sdm
+        )
         ny, nx = length(grid.ys), length(grid.xs)
         V = Matrix{Float64}(values)
         size(V) == (ny, nx) ||
-            throw(SpatialDomainError(:values, size(V),
-                                     "prediction matrix size $(size(V)) != ($ny, $nx)"))
+            throw(
+            SpatialDomainError(
+                :values, size(V),
+                "prediction matrix size $(size(V)) != ($ny, $nx)"
+            )
+        )
         S = if se === nothing
             nothing
         else
             Sm = Matrix{Float64}(se)
             size(Sm) == (ny, nx) ||
-                throw(SpatialDomainError(:se, size(Sm),
-                                         "SE matrix size $(size(Sm)) != ($ny, $nx)"))
+                throw(
+                SpatialDomainError(
+                    :se, size(Sm),
+                    "SE matrix size $(size(Sm)) != ($ny, $nx)"
+                )
+            )
             copy(Sm)
         end
         return new(grid, copy(V), S, scale, model_type)

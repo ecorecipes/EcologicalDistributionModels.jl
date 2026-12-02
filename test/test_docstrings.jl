@@ -1,6 +1,8 @@
-function owned_undocumented(M; allow=Symbol[])
-    return filter(n -> Base.which(M, n) === M && n ∉ allow,
-                  Base.Docs.undocumented_names(M))
+function owned_undocumented(M; allow = Symbol[])
+    return filter(
+        n -> Base.which(M, n) === M && n ∉ allow,
+        Base.Docs.undocumented_names(M)
+    )
 end
 
 @testset "docstrings, ADR 0009 hygiene, and reserved names" begin
@@ -9,8 +11,10 @@ end
     isempty(undoc) || println("Undocumented exports: ", undoc)
 
     @test length(names(EcologicalDistributionModels)) > 55
-    for reserved in (:regret, :regrets, :compose, :otimes, :id, :mcopy, :delete, :braid,
-                     :dom, :codom)
+    for reserved in (
+            :regret, :regrets, :compose, :otimes, :id, :mcopy, :delete, :braid,
+            :dom, :codom,
+        )
         @test reserved ∉ names(EcologicalDistributionModels)
         @test !isdefined(EcologicalDistributionModels, reserved)
     end
@@ -24,7 +28,7 @@ end
 
 @testset "no closure writes to a captured variable (zero Core.Box)" begin
     boxed = String[]
-    for name in names(EcologicalDistributionModels; all=true)
+    for name in names(EcologicalDistributionModels; all = true)
         isdefined(EcologicalDistributionModels, name) || continue
         f = getfield(EcologicalDistributionModels, name)
         f isa Function || continue
@@ -40,9 +44,13 @@ end
                 target = statement.args[1]
                 target isa Core.SlotNumber || continue
                 occursin("Core.Box", string(statement.args[2])) || continue
-                push!(boxed,
-                      string(method.name, " (", basename(string(method.file)), ":",
-                             method.line, "): ", code.slotnames[target.id]))
+                push!(
+                    boxed,
+                    string(
+                        method.name, " (", basename(string(method.file)), ":",
+                        method.line, "): ", code.slotnames[target.id]
+                    )
+                )
             end
         end
     end

@@ -100,15 +100,17 @@ By default (`classes=[:linear]`, `standardize=false`, `lambda=0.0`), coefficient
 standard errors, deviance, and AIC match standard maximum-likelihood logistic and
 complementary log-log regression (`R stats::glm`).
 """
-function fit_pa_sdm(X::AbstractMatrix, y::AbstractVector;
-                    link::Symbol=:logit,
-                    offset::Union{Nothing,AbstractVector{<:Real}}=nothing,
-                    lambda::Real=0.0,
-                    classes::AbstractVector{Symbol}=Symbol[:linear],
-                    n_hinges::Integer=4, standardize::Bool=false,
-                    covariate_names=nothing,
-                    feature_spec::Union{Nothing,FeatureSpec}=nothing,
-                    max_iter::Integer=1000)
+function fit_pa_sdm(
+        X::AbstractMatrix, y::AbstractVector;
+        link::Symbol = :logit,
+        offset::Union{Nothing, AbstractVector{<:Real}} = nothing,
+        lambda::Real = 0.0,
+        classes::AbstractVector{Symbol} = Symbol[:linear],
+        n_hinges::Integer = 4, standardize::Bool = false,
+        covariate_names = nothing,
+        feature_spec::Union{Nothing, FeatureSpec} = nothing,
+        max_iter::Integer = 1000
+    )
     link in (:logit, :cloglog) ||
         throw(ArgumentError("link must be :logit or :cloglog, got :$link"))
     Xf = _check_finite_matrix(X, :X)
@@ -126,51 +128,61 @@ function fit_pa_sdm(X::AbstractMatrix, y::AbstractVector;
         throw(ArgumentError("lambda must be finite and >= 0, got $lambda"))
 
     spec = feature_spec === nothing ?
-           build_feature_spec(Xf; covariate_names, classes, n_hinges, standardize) :
-           feature_spec
+        build_feature_spec(Xf; covariate_names, classes, n_hinges, standardize) :
+        feature_spec
     Phi = transform_features(spec, Xf)
     d = size(Phi, 2)
-    p_bar = clamp(mean(yf), 1e-4, 1.0 - 1e-4)
+    p_bar = clamp(mean(yf), 1.0e-4, 1.0 - 1.0e-4)
     α0 = link === :logit ? logit(p_bar) - mean(off) :
-         log(-log1p(-p_bar)) - mean(off)
+        log(-log1p(-p_bar)) - mean(off)
     θ0 = zeros(d + 1)
     θ0[1] = α0
 
     obj = _PABernoulliNegLogLik(Phi, yf, off, link, lam)
-    θ_hat, _, conv, H = _optimize_mle(obj, θ0; model_name=:fit_pa_sdm,
-                                      max_iter=Int(max_iter))
+    θ_hat, _, conv, H = _optimize_mle(
+        obj, θ0; model_name = :fit_pa_sdm,
+        max_iter = Int(max_iter)
+    )
     α_hat = θ_hat[1]
     β_hat = θ_hat[2:end]
     # Unpenalised log-likelihood for exact deviance & AIC
     ll = -_PABernoulliNegLogLik(Phi, yf, off, link, 0.0)(θ_hat)
     dev = -2.0 * ll
     null_obj = _PANullNegLogLik(yf, off, link)
-    _, null_fmin, _, _ = _optimize_mle(null_obj, [α0]; model_name=:fit_pa_sdm_null,
-                                       max_iter=200)
+    _, null_fmin, _, _ = _optimize_mle(
+        null_obj, [α0]; model_name = :fit_pa_sdm_null,
+        max_iter = 200
+    )
     null_dev = 2.0 * null_fmin
     V, se, _ = _hessian_vcov(H)
     k = d + 1
     aic_val = -2.0 * ll + 2.0 * k
     aicc_val = _aicc(ll, k, n)
     pnames = vcat([:intercept], feature_names(spec))
-    return PresenceAbsenceSDM(link, α_hat, β_hat, θ_hat, se, V, pnames, spec, ll, dev,
-                              null_dev, aic_val, aicc_val, n, lam, conv)
+    return PresenceAbsenceSDM(
+        link, α_hat, β_hat, θ_hat, se, V, pnames, spec, ll, dev,
+        null_dev, aic_val, aicc_val, n, lam, conv
+    )
 end
 
-function fit_pa_sdm(data::OccurrenceDataset; use_effort_offset::Bool=false, kwargs...)
+function fit_pa_sdm(data::OccurrenceDataset; use_effort_offset::Bool = false, kwargs...)
     data.kind === :presence_absence ||
         throw(ArgumentError("fit_pa_sdm requires a :presence_absence dataset, got :$(data.kind)"))
     off = use_effort_offset ? log.(data.effort) : nothing
-    return fit_pa_sdm(data.covariates, data.response::Vector{Float64};
-                      covariate_names=data.covariate_names, offset=off, kwargs...)
+    return fit_pa_sdm(
+        data.covariates, data.response::Vector{Float64};
+        covariate_names = data.covariate_names, offset = off, kwargs...
+    )
 end
 
 _model_covariate_names(m::PresenceAbsenceSDM) = m.feature_spec.covariate_names
 
-function predict_suitability(model::PresenceAbsenceSDM, X::AbstractMatrix;
-                             type::Symbol=:response,
-                             offset::Union{Nothing,AbstractVector{<:Real}}=nothing,
-                             se::Bool=false)
+function predict_suitability(
+        model::PresenceAbsenceSDM, X::AbstractMatrix;
+        type::Symbol = :response,
+        offset::Union{Nothing, AbstractVector{<:Real}} = nothing,
+        se::Bool = false
+    )
     # Accept :cloglog or :logistic aliases gracefully when called via spatial_predict default
     eff_type = type in (:cloglog, :logistic) ? :response : type
     eff_type in (:response, :link) ||
@@ -190,15 +202,17 @@ function predict_suitability(model::PresenceAbsenceSDM, X::AbstractMatrix;
     end
     se || return vals
     X_des = hcat(ones(n), Φ)
-    se_eta = sqrt.(max.(vec(sum((X_des * model.vcov) .* X_des; dims=2)), 0.0))
+    se_eta = sqrt.(max.(vec(sum((X_des * model.vcov) .* X_des; dims = 2)), 0.0))
     eff_type === :link && return vals, se_eta
     if model.link === :logit
         return vals, vals .* (1.0 .- vals) .* se_eta
     else
-        deriv = [let u = clamp(η[i], -36.0, 36.0)
-                     exp(u - exp(u))
-                 end
-                 for i in 1:n]
+        deriv = [
+            let u = clamp(η[i], -36.0, 36.0)
+                exp(u - exp(u))
+            end
+                for i in 1:n
+        ]
         return vals, deriv .* se_eta
     end
 end
@@ -270,7 +284,7 @@ function _isdm_loglik_parts(obj::_ISDMNegLogLik, θ::AbstractVector)
     η_bg = obj.X_bg * β .+ obj.Z_bg * γ
     log_Z = _weighted_logsumexp(η_bg, obj.log_w)
     ll_po = obj.m_po * α_po + dot(obj.sum_x_po, β) + dot(obj.sum_z_po, γ) -
-            exp(α_po + log_Z)
+        exp(α_po + log_Z)
     # Structured presence-absence complementary log-log log-likelihood
     η_pa = α_pa .+ obj.X_pa * β .+ obj.log_area_pa
     ll_pa = zero(eltype(θ))
@@ -304,13 +318,15 @@ jointly estimating:
 
 Returns an [`IntegratedSDM`](@ref) with exact `ForwardDiff` Hessian standard errors.
 """
-function fit_isdm(X_po_env::AbstractMatrix, X_po_bias::AbstractMatrix,
-                  X_bg_env::AbstractMatrix, X_bg_bias::AbstractMatrix,
-                  bg_weights::AbstractVector{<:Real},
-                  X_pa_env::AbstractMatrix, y_pa::AbstractVector;
-                  pa_area::AbstractVector{<:Real}=ones(length(y_pa)),
-                  lambda::Real=0.0, env_names=nothing, bias_names=nothing,
-                  max_iter::Integer=1000)
+function fit_isdm(
+        X_po_env::AbstractMatrix, X_po_bias::AbstractMatrix,
+        X_bg_env::AbstractMatrix, X_bg_bias::AbstractMatrix,
+        bg_weights::AbstractVector{<:Real},
+        X_pa_env::AbstractMatrix, y_pa::AbstractVector;
+        pa_area::AbstractVector{<:Real} = ones(length(y_pa)),
+        lambda::Real = 0.0, env_names = nothing, bias_names = nothing,
+        max_iter::Integer = 1000
+    )
     Xpo = _check_finite_matrix(X_po_env, :X_po_env)
     Zpo = _check_finite_matrix(X_po_bias, :X_po_bias)
     Xbg = _check_finite_matrix(X_bg_env, :X_bg_env)
@@ -335,15 +351,23 @@ function fit_isdm(X_po_env::AbstractMatrix, X_po_bias::AbstractMatrix,
     size(Zbg) == (Q, p_bias) ||
         throw(ArgumentError("X_bg_bias size $(size(Zbg)) must be ($Q, $p_bias)"))
     length(w) == Q && all(>(0.0), w) ||
-        throw(SpatialDomainError(:bg_weights, length(w),
-                                 "bg_weights must have length $Q and be positive"))
+        throw(
+        SpatialDomainError(
+            :bg_weights, length(w),
+            "bg_weights must have length $Q and be positive"
+        )
+    )
     size(Xpa, 2) == p_env ||
         throw(ArgumentError("X_pa_env cols ($(size(Xpa, 2))) must match X_po_env cols ($p_env)"))
     length(ypa) == n_pa && all(v -> v == 0.0 || v == 1.0, ypa) ||
         throw(ArgumentError("y_pa must have length $n_pa with binary 0/1 entries"))
     length(area) == n_pa && all(>(0.0), area) ||
-        throw(SpatialDomainError(:pa_area, length(area),
-                                 "pa_area must have length $n_pa and be positive"))
+        throw(
+        SpatialDomainError(
+            :pa_area, length(area),
+            "pa_area must have length $n_pa and be positive"
+        )
+    )
     lam = Float64(lambda)
     (isfinite(lam) && lam >= 0.0) ||
         throw(ArgumentError("lambda must be finite and >= 0, got $lambda"))
@@ -352,19 +376,23 @@ function fit_isdm(X_po_env::AbstractMatrix, X_po_bias::AbstractMatrix,
     bnames = _clean_names(bias_names, p_bias, "bias")
     log_w = log.(w)
     log_area = log.(area)
-    sum_x_po = vec(sum(Xpo; dims=1))
-    sum_z_po = vec(sum(Zpo; dims=1))
+    sum_x_po = vec(sum(Xpo; dims = 1))
+    sum_z_po = vec(sum(Zpo; dims = 1))
 
     # Good starting values: PA intercept + PO intercept
-    p_bar = clamp(mean(ypa), 1e-3, 1.0 - 1e-3)
+    p_bar = clamp(mean(ypa), 1.0e-3, 1.0 - 1.0e-3)
     θ0 = zeros(2 + p_env + p_bias)
     θ0[1] = log(-log1p(-p_bar)) - mean(log_area)
     θ0[2] = log(m_po / sum(w))
 
-    obj = _ISDMNegLogLik(sum_x_po, sum_z_po, Float64(m_po), Xbg, Zbg, log_w, Xpa, ypa,
-                         log_area, p_env, p_bias, lam)
-    θ_hat, _, conv, H = _optimize_mle(obj, θ0; model_name=:fit_isdm,
-                                      max_iter=Int(max_iter))
+    obj = _ISDMNegLogLik(
+        sum_x_po, sum_z_po, Float64(m_po), Xbg, Zbg, log_w, Xpa, ypa,
+        log_area, p_env, p_bias, lam
+    )
+    θ_hat, _, conv, H = _optimize_mle(
+        obj, θ0; model_name = :fit_isdm,
+        max_iter = Int(max_iter)
+    )
     ll_po, ll_pa = _isdm_loglik_parts(obj, θ_hat)
     ll = ll_po + ll_pa
     V, se, _ = _hessian_vcov(H)
@@ -373,9 +401,11 @@ function fit_isdm(X_po_env::AbstractMatrix, X_po_bias::AbstractMatrix,
     aic_val = -2.0 * ll + 2.0 * k
     aicc_val = _aicc(ll, k, n_tot)
     pnames = vcat([:alpha_pa, :alpha_po], enames, [Symbol(:bias_, b) for b in bnames])
-    return IntegratedSDM(θ_hat[1], θ_hat[2], θ_hat[3:(2 + p_env)],
-                         θ_hat[(3 + p_env):end], θ_hat, se, V, pnames, enames, bnames, ll,
-                         ll_po, ll_pa, aic_val, aicc_val, m_po, n_pa, Q, lam, conv)
+    return IntegratedSDM(
+        θ_hat[1], θ_hat[2], θ_hat[3:(2 + p_env)],
+        θ_hat[(3 + p_env):end], θ_hat, se, V, pnames, enames, bnames, ll,
+        ll_po, ll_pa, aic_val, aicc_val, m_po, n_pa, Q, lam, conv
+    )
 end
 
 _model_covariate_names(m::IntegratedSDM) = m.env_names
@@ -383,8 +413,12 @@ _model_covariate_names(m::IntegratedSDM) = m.env_names
 function predict_intensity(model::IntegratedSDM, X_env::AbstractMatrix)
     Xf = _check_finite_matrix(X_env, :X_env)
     size(Xf, 2) == length(model.beta) ||
-        throw(ExtrapolationError(:X_env, size(Xf, 2),
-                                 "expected $(length(model.beta)) environmental covariates, got $(size(Xf, 2))"))
+        throw(
+        ExtrapolationError(
+            :X_env, size(Xf, 2),
+            "expected $(length(model.beta)) environmental covariates, got $(size(Xf, 2))"
+        )
+    )
     return exp.(model.alpha_pa .+ Xf * model.beta)
 end
 
@@ -396,8 +430,10 @@ Predict unbiased ecological habitat suitability from an [`IntegratedSDM`](@ref) 
 the ecological intercept `alpha_pa` and shared niche slopes `beta`, stripping out all
 presence-only sampling-bias terms `gamma`.
 """
-function bias_corrected_suitability(model::IntegratedSDM, X_env::AbstractMatrix;
-                                    area::Real=1.0, type::Symbol=:cloglog, se::Bool=false)
+function bias_corrected_suitability(
+        model::IntegratedSDM, X_env::AbstractMatrix;
+        area::Real = 1.0, type::Symbol = :cloglog, se::Bool = false
+    )
     type in (:cloglog, :intensity, :link) ||
         throw(ArgumentError("type must be :cloglog, :intensity, or :link; got :$type"))
     (isfinite(area) && area > 0.0) ||
@@ -405,8 +441,12 @@ function bias_corrected_suitability(model::IntegratedSDM, X_env::AbstractMatrix;
     Xf = _check_finite_matrix(X_env, :X_env)
     p = length(model.beta)
     size(Xf, 2) == p ||
-        throw(ExtrapolationError(:X_env, size(Xf, 2),
-                                 "expected $p environmental covariates, got $(size(Xf, 2))"))
+        throw(
+        ExtrapolationError(
+            :X_env, size(Xf, 2),
+            "expected $p environmental covariates, got $(size(Xf, 2))"
+        )
+    )
     log_a = log(Float64(area))
     η = model.alpha_pa .+ Xf * model.beta .+ log_a
     vals = if type === :cloglog
@@ -420,24 +460,28 @@ function bias_corrected_suitability(model::IntegratedSDM, X_env::AbstractMatrix;
     idx = vcat([1], collect(3:(2 + p)))
     V_eco = model.vcov[idx, idx]
     X_des = hcat(ones(size(Xf, 1)), Xf)
-    se_eta = sqrt.(max.(vec(sum((X_des * V_eco) .* X_des; dims=2)), 0.0))
+    se_eta = sqrt.(max.(vec(sum((X_des * V_eco) .* X_des; dims = 2)), 0.0))
     if type === :link
         return vals, se_eta
     elseif type === :intensity
         return vals, vals .* se_eta
     else
-        deriv = [let u = clamp(η[i], -36.0, 36.0)
-                     exp(u - exp(u))
-                 end
-                 for i in eachindex(η)]
+        deriv = [
+            let u = clamp(η[i], -36.0, 36.0)
+                exp(u - exp(u))
+            end
+                for i in eachindex(η)
+        ]
         return vals, deriv .* se_eta
     end
 end
 
-function predict_suitability(model::IntegratedSDM, X_env::AbstractMatrix;
-                             area::Real=1.0, type::Symbol=:cloglog, se::Bool=false)
+function predict_suitability(
+        model::IntegratedSDM, X_env::AbstractMatrix;
+        area::Real = 1.0, type::Symbol = :cloglog, se::Bool = false
+    )
     eff_type = type === :response ? :cloglog : type
-    return bias_corrected_suitability(model, X_env; area, type=eff_type, se)
+    return bias_corrected_suitability(model, X_env; area, type = eff_type, se)
 end
 
 """
@@ -452,13 +496,15 @@ Returns a `NamedTuple` with `po_coords`, `po_env`, `po_bias`, `pa_coords`, `pa_e
 `pa_y`, `pa_area`, `bg_env`, `bg_bias`, `bg_weights`, `true_intensity`, and
 `true_suitability`.
 """
-function simulate_isdm(grid::EnvironmentalGrid, beta::AbstractVector{<:Real},
-                       gamma::AbstractVector{<:Real};
-                       env_layers::AbstractVector{Symbol},
-                       bias_layers::AbstractVector{Symbol},
-                       alpha_pa::Real=-1.0, alpha_po::Real=0.5,
-                       n_pa::Integer=100, pa_area::Real=1.0,
-                       rng::AbstractRNG=Xoshiro(1))
+function simulate_isdm(
+        grid::EnvironmentalGrid, beta::AbstractVector{<:Real},
+        gamma::AbstractVector{<:Real};
+        env_layers::AbstractVector{Symbol},
+        bias_layers::AbstractVector{Symbol},
+        alpha_pa::Real = -1.0, alpha_po::Real = 0.5,
+        n_pa::Integer = 100, pa_area::Real = 1.0,
+        rng::AbstractRNG = Xoshiro(1)
+    )
     length(env_layers) == length(beta) ||
         throw(ArgumentError("env_layers length must match beta length"))
     length(bias_layers) == length(gamma) ||
@@ -472,8 +518,8 @@ function simulate_isdm(grid::EnvironmentalGrid, beta::AbstractVector{<:Real},
     α_po = Float64(alpha_po)
     area_f = Float64(pa_area)
 
-    q_env = background_quadrature(grid; layers=env_layers)
-    q_bias = background_quadrature(grid; layers=bias_layers)
+    q_env = background_quadrature(grid; layers = env_layers)
+    q_bias = background_quadrature(grid; layers = bias_layers)
     Q = length(q_env.weights)
     res = EcologicalInterfaces.spatial_resolution(grid)
 
@@ -500,8 +546,10 @@ function simulate_isdm(grid::EnvironmentalGrid, beta::AbstractVector{<:Real},
     pa_idx = rand(rng, 1:Q, Int(n_pa))
     pa_coords = q_env.coords[pa_idx, :]
     pa_env = q_env.covariates[pa_idx, :]
-    pa_prob = [_cloglog_inv(α_pa + dot(view(pa_env, j, :), β) + log(area_f))
-               for j in 1:Int(n_pa)]
+    pa_prob = [
+        _cloglog_inv(α_pa + dot(view(pa_env, j, :), β) + log(area_f))
+            for j in 1:Int(n_pa)
+    ]
     pa_y = Float64[rand(rng) < pa_prob[j] ? 1.0 : 0.0 for j in 1:Int(n_pa)]
 
     ny, nx = length(grid.ys), length(grid.xs)
@@ -513,13 +561,19 @@ function simulate_isdm(grid::EnvironmentalGrid, beta::AbstractVector{<:Real},
         true_suit_mat[ci] = _cloglog_inv(log(true_int_vec[q]) + log(area_f))
     end
 
-    return (; po_coords, po_env, po_bias, pa_coords, pa_env, pa_y,
-            pa_area=fill(area_f, Int(n_pa)), bg_env=q_env.covariates,
-            bg_bias=q_bias.covariates, bg_weights=q_env.weights,
-            true_intensity=SpatialPrediction(grid, true_int_mat, nothing, :intensity,
-                                             :true_isdm),
-            true_suitability=SpatialPrediction(grid, true_suit_mat, nothing, :cloglog,
-                                               :true_isdm))
+    return (;
+        po_coords, po_env, po_bias, pa_coords, pa_env, pa_y,
+        pa_area = fill(area_f, Int(n_pa)), bg_env = q_env.covariates,
+        bg_bias = q_bias.covariates, bg_weights = q_env.weights,
+        true_intensity = SpatialPrediction(
+            grid, true_int_mat, nothing, :intensity,
+            :true_isdm
+        ),
+        true_suitability = SpatialPrediction(
+            grid, true_suit_mat, nothing, :cloglog,
+            :true_isdm
+        ),
+    )
 end
 
 # ==============================================================================
@@ -574,7 +628,7 @@ struct _OccSDMNegLogLik
     Y::Matrix{Int8}              # -1 = missing, 0 = nondetection, 1 = detection
     ever_detected::BitVector
     X_occ::Matrix{Float64}       # S x p_occ
-    X_det::Array{Float64,3}      # S x K x p_det
+    X_det::Array{Float64, 3}      # S x K x p_det
     lambda2::Float64
 end
 
@@ -651,13 +705,13 @@ function _normalize_det_covariates(X_det, S::Int, K::Int)
         size(Xm, 1) == S ||
             throw(ArgumentError("site-level X_det rows ($(size(Xm, 1))) must match $S sites"))
         p = size(Xm, 2)
-        arr = Array{Float64,3}(undef, S, K, p)
+        arr = Array{Float64, 3}(undef, S, K, p)
         for r in 1:p, j in 1:K, i in 1:S
             arr[i, j, r] = Xm[i, r]
         end
         return arr
-    elseif X_det isa AbstractArray{<:Real,3}
-        arr = Array{Float64,3}(X_det)
+    elseif X_det isa AbstractArray{<:Real, 3}
+        arr = Array{Float64, 3}(X_det)
         all(isfinite, arr) ||
             throw(SpatialDomainError(:X_det, size(arr), "X_det contains non-finite values"))
         (size(arr, 1) == S && size(arr, 2) == K) ||
@@ -680,9 +734,11 @@ covariates `X_occ` (`S × p_occ`), and optional detection covariates `X_det` (`n
 
 Returns an [`OccupancySDM`](@ref) with exact `ForwardDiff` Hessian standard errors.
 """
-function fit_occupancy_sdm(Y::AbstractMatrix, X_occ::AbstractMatrix;
-                           X_det=nothing, occ_names=nothing, det_names=nothing,
-                           lambda::Real=0.0, max_iter::Integer=1000)
+function fit_occupancy_sdm(
+        Y::AbstractMatrix, X_occ::AbstractMatrix;
+        X_det = nothing, occ_names = nothing, det_names = nothing,
+        lambda::Real = 0.0, max_iter::Integer = 1000
+    )
     Ym, ever = _normalize_detection_matrix(Y)
     S, K = size(Ym)
     Xo = _check_finite_matrix(X_occ, :X_occ)
@@ -704,8 +760,10 @@ function fit_occupancy_sdm(Y::AbstractMatrix, X_occ::AbstractMatrix;
     θ0[2 + p_occ] = 0.0
 
     obj = _OccSDMNegLogLik(Ym, ever, Xo, Xd, lam)
-    θ_hat, _, conv, H = _optimize_mle(obj, θ0; model_name=:fit_occupancy_sdm,
-                                      max_iter=Int(max_iter))
+    θ_hat, _, conv, H = _optimize_mle(
+        obj, θ0; model_name = :fit_occupancy_sdm,
+        max_iter = Int(max_iter)
+    )
     ll = -_OccSDMNegLogLik(Ym, ever, Xo, Xd, 0.0)(θ_hat)
     V, se, _ = _hessian_vcov(H)
 
@@ -728,30 +786,40 @@ function fit_occupancy_sdm(Y::AbstractMatrix, X_occ::AbstractMatrix;
     k = length(θ_hat)
     aic_val = -2.0 * ll + 2.0 * k
     aicc_val = _aicc(ll, k, S)
-    pnames = vcat([:occ_intercept], [Symbol(:occ_, s) for s in onames], [:det_intercept],
-                  [Symbol(:det_, s) for s in dnames])
-    return OccupancySDM(α_occ, β_occ, α_det, β_det, θ_hat, se, V, pnames, onames, dnames,
-                        ll, aic_val, aicc_val, S, K, naive, mean_psi, mean_p, lam, conv)
+    pnames = vcat(
+        [:occ_intercept], [Symbol(:occ_, s) for s in onames], [:det_intercept],
+        [Symbol(:det_, s) for s in dnames]
+    )
+    return OccupancySDM(
+        α_occ, β_occ, α_det, β_det, θ_hat, se, V, pnames, onames, dnames,
+        ll, aic_val, aicc_val, S, K, naive, mean_psi, mean_p, lam, conv
+    )
 end
 
 _model_covariate_names(m::OccupancySDM) = m.occ_names
 
-function predict_suitability(model::OccupancySDM, X_occ::AbstractMatrix;
-                             type::Symbol=:response, se::Bool=false)
+function predict_suitability(
+        model::OccupancySDM, X_occ::AbstractMatrix;
+        type::Symbol = :response, se::Bool = false
+    )
     eff_type = type in (:cloglog, :logistic) ? :response : type
     eff_type in (:response, :link) ||
         throw(ArgumentError("type must be :response or :link, got :$type"))
     Xo = _check_finite_matrix(X_occ, :X_occ)
     p = length(model.beta_occ)
     size(Xo, 2) == p ||
-        throw(ExtrapolationError(:X_occ, size(Xo, 2),
-                                 "expected $p occupancy covariates, got $(size(Xo, 2))"))
+        throw(
+        ExtrapolationError(
+            :X_occ, size(Xo, 2),
+            "expected $p occupancy covariates, got $(size(Xo, 2))"
+        )
+    )
     η = model.alpha_occ .+ Xo * model.beta_occ
     vals = eff_type === :link ? η : logistic.(η)
     se || return vals
     V_occ = model.vcov[1:(1 + p), 1:(1 + p)]
     X_des = hcat(ones(size(Xo, 1)), Xo)
-    se_eta = sqrt.(max.(vec(sum((X_des * V_occ) .* X_des; dims=2)), 0.0))
+    se_eta = sqrt.(max.(vec(sum((X_des * V_occ) .* X_des; dims = 2)), 0.0))
     return eff_type === :link ? (vals, se_eta) : (vals, vals .* (1.0 .- vals) .* se_eta)
 end
 
@@ -763,12 +831,14 @@ Simulate replicated spatial site-by-visit detection histories under an occupancy
 true occupancy probability ``\\psi_i = \\operatorname{logistic}(\\alpha_\\psi + x_i^\\top \\beta)``
 and detection probability ``p_{ij} = \\operatorname{logistic}(\\alpha_p + w_{ij}^\\top \\gamma)``.
 """
-function simulate_occupancy_sdm(X_occ::AbstractMatrix, alpha_occ::Real,
-                                beta_occ::AbstractVector{<:Real},
-                                alpha_det::Real,
-                                beta_det::AbstractVector{<:Real}=Float64[];
-                                X_det=nothing, n_visits::Integer=4,
-                                rng::AbstractRNG=Xoshiro(1))
+function simulate_occupancy_sdm(
+        X_occ::AbstractMatrix, alpha_occ::Real,
+        beta_occ::AbstractVector{<:Real},
+        alpha_det::Real,
+        beta_det::AbstractVector{<:Real} = Float64[];
+        X_det = nothing, n_visits::Integer = 4,
+        rng::AbstractRNG = Xoshiro(1)
+    )
     Xo = _check_finite_matrix(X_occ, :X_occ)
     S, p_occ = size(Xo)
     K = Int(n_visits)
@@ -796,5 +866,5 @@ function simulate_occupancy_sdm(X_occ::AbstractMatrix, alpha_occ::Real,
             Y[i, j] = 1
         end
     end
-    return (; Y, z, psi=ψ, p=p_mat, naive_occupancy=mean(any(==(1), Y; dims=2)))
+    return (; Y, z, psi = ψ, p = p_mat, naive_occupancy = mean(any(==(1), Y; dims = 2)))
 end

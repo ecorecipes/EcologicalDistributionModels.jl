@@ -2,14 +2,16 @@ using Documenter
 using EcologicalInterfaces
 using EcologicalDistributionModels
 
-DocMeta.setdocmeta!(EcologicalDistributionModels, :DocTestSetup,
-                    :(using EcologicalDistributionModels); recursive=true)
+DocMeta.setdocmeta!(
+    EcologicalDistributionModels, :DocTestSetup,
+    :(using EcologicalDistributionModels); recursive = true
+)
 
 function tutorial_pages()
     dir = joinpath(@__DIR__, "src", "tutorials")
-    isdir(dir) || return Pair{String,String}[]
+    isdir(dir) || return Pair{String, String}[]
     files = sort(filter(f -> endswith(f, ".md"), readdir(dir)))
-    map(files) do f
+    return map(files) do f
         title = f
         for line in eachline(joinpath(dir, f))
             m = match(r"^#\s+(.*)", line)
@@ -31,39 +33,60 @@ tutorials = filter(p -> !(p in ecology), all_tuts)
 isempty(tutorials) || push!(pages, "Tutorials" => tutorials)
 isempty(ecology) || push!(pages, "Case studies" => ["Ecology" => ecology])
 
-append!(pages,
-        Any["API Reference" => ["Spatial grids, datasets & features" => "api/spatial.md",
-                                "Point-process, PA, Integrated, Occupancy & Joint SDMs" => "api/models.md",
-                                "Evaluation, spatial CV, extrapolation & ensembles" => "api/evaluation.md",
-                                "Ecosystem adapters, extensions & exceptions" => "api/extensions.md"]])
+append!(
+    pages,
+    Any[
+        "API Reference" => [
+            "Spatial grids, datasets & features" => "api/spatial.md",
+            "Point-process, PA, Integrated, Occupancy & Joint SDMs" => "api/models.md",
+            "Evaluation, spatial CV, extrapolation & ensembles" => "api/evaluation.md",
+            "Ecosystem adapters, extensions & exceptions" => "api/extensions.md",
+        ],
+    ]
+)
 
-has_commit = success(pipeline(`git -C $(@__DIR__) rev-parse HEAD`; stderr=devnull,
-                              stdout=devnull))
+has_commit = success(
+    pipeline(
+        `git -C $(@__DIR__) rev-parse HEAD`; stderr = devnull,
+        stdout = devnull
+    )
+)
 ei_dir = pkgdir(EcologicalInterfaces)
 remote_kw = if has_commit
-    ei_remotes = ei_dir === nothing ? Dict{String,Any}() :
-                 Dict{String,Any}(ei_dir => (Remotes.GitHub("ecorecipes",
-                                                            "EcologicalInterfaces.jl"),
-                                             "main"))
-    (; repo=Remotes.GitHub("ecorecipes", "EcologicalDistributionModels.jl"),
-     remotes=ei_remotes)
+    ei_remotes = ei_dir === nothing ? Dict{String, Any}() :
+        Dict{String, Any}(
+            ei_dir => (
+                Remotes.GitHub(
+                    "ecorecipes",
+                    "EcologicalInterfaces.jl"
+                ),
+                "main",
+            )
+        )
+    (;
+        repo = Remotes.GitHub("ecorecipes", "EcologicalDistributionModels.jl"),
+        remotes = ei_remotes,
+    )
 else
-    (; remotes=nothing)
+    (; remotes = nothing)
 end
 
 makedocs(;
-         remote_kw...,
-         modules=[EcologicalDistributionModels, EcologicalInterfaces],
-         checkdocs_ignored_modules=[EcologicalInterfaces],
-         sitename="EcologicalDistributionModels.jl",
-         authors="Simon Frost",
-         format=Documenter.HTML(;
-                                prettyurls=get(ENV, "CI", "false") == "true",
-                                canonical="https://ecorecipes.github.io/EcologicalDistributionModels.jl",
-                                repolink="https://github.com/ecorecipes/EcologicalDistributionModels.jl",
-                                edit_link="main"),
-         pages=pages)
+    remote_kw...,
+    modules = [EcologicalDistributionModels, EcologicalInterfaces],
+    checkdocs_ignored_modules = [EcologicalInterfaces],
+    sitename = "EcologicalDistributionModels.jl",
+    authors = "Simon Frost",
+    format = Documenter.HTML(;
+        prettyurls = get(ENV, "CI", "false") == "true",
+        canonical = "https://ecorecipes.github.io/EcologicalDistributionModels.jl",
+        repolink = "https://github.com/ecorecipes/EcologicalDistributionModels.jl",
+        edit_link = "main"
+    ),
+    pages = pages
+)
 
 "--no-deploy" in ARGS || deploydocs(;
-                                    repo="github.com/ecorecipes/EcologicalDistributionModels.jl.git",
-                                    devbranch="main")
+    repo = "github.com/ecorecipes/EcologicalDistributionModels.jl.git",
+    devbranch = "main"
+)

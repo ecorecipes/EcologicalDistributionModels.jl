@@ -52,7 +52,7 @@ function pr_auc(y::AbstractVector, pred::AbstractVector)
         throw(ArgumentError("y must contain only 0 and 1"))
     n_pos = count(==(1.0), yf)
     n_pos > 0 || throw(ArgumentError("pr_auc requires at least one presence (1)"))
-    ord = sortperm(pf; rev=true)
+    ord = sortperm(pf; rev = true)
     tp = 0.0
     fp = 0.0
     prev_recall = 0.0
@@ -87,8 +87,10 @@ Compute the True Skill Statistic (``\\mathrm{TSS} = \\mathrm{sensitivity} +
 When `threshold === nothing` (default), searches all unique prediction thresholds to find
 the threshold maximising TSS.
 """
-function tss(y::AbstractVector, pred::AbstractVector;
-             threshold::Union{Nothing,Real}=nothing)
+function tss(
+        y::AbstractVector, pred::AbstractVector;
+        threshold::Union{Nothing, Real} = nothing
+    )
     yf = _check_finite_vector(y, :y)
     pf = _check_finite_vector(pred, :pred)
     n = length(yf)
@@ -107,10 +109,10 @@ function tss(y::AbstractVector, pred::AbstractVector;
         tn = count(i -> yf[i] == 0.0 && pf[i] < thr, 1:n)
         sens = tp / n_pos
         spec = tn / n_neg
-        return (; tss=sens + spec - 1.0, threshold=thr, sensitivity=sens, specificity=spec)
+        return (; tss = sens + spec - 1.0, threshold = thr, sensitivity = sens, specificity = spec)
     end
 
-    ord = sortperm(pf; rev=true)
+    ord = sortperm(pf; rev = true)
     best_tss = -Inf
     best_thr = pf[ord[1]]
     best_sens = 0.0
@@ -138,8 +140,10 @@ function tss(y::AbstractVector, pred::AbstractVector;
             best_spec = spec
         end
     end
-    return (; tss=best_tss, threshold=best_thr, sensitivity=best_sens,
-            specificity=best_spec)
+    return (;
+        tss = best_tss, threshold = best_thr, sensitivity = best_sens,
+        specificity = best_spec,
+    )
 end
 
 """
@@ -169,9 +173,11 @@ the range of `fit_vals`).
 
 Matches the convention of `ecospat::ecospat.boyce`.
 """
-function continuous_boyce_index(fit_vals::AbstractVector, obs_vals::AbstractVector;
-                                window_width::Union{Nothing,Real}=nothing,
-                                n_steps::Integer=100, rm_duplicate::Bool=true)
+function continuous_boyce_index(
+        fit_vals::AbstractVector, obs_vals::AbstractVector;
+        window_width::Union{Nothing, Real} = nothing,
+        n_steps::Integer = 100, rm_duplicate::Bool = true
+    )
     ff = _check_finite_vector(fit_vals, :fit_vals)
     of = _check_finite_vector(obs_vals, :obs_vals)
     isempty(ff) && throw(ArgumentError("fit_vals must not be empty"))
@@ -187,7 +193,7 @@ function continuous_boyce_index(fit_vals::AbstractVector, obs_vals::AbstractVect
     (isfinite(w) && 0.0 < w < span) ||
         throw(ArgumentError("window_width ($w) must satisfy 0 < window_width < range(fit_vals) ($span)"))
 
-    starts = collect(range(lo, hi - w; length=ns))
+    starts = collect(range(lo, hi - w; length = ns))
     n_fit = Float64(length(ff))
     n_obs = Float64(length(of))
     hs_raw = Float64[]
@@ -234,8 +240,8 @@ function continuous_boyce_index(fit_vals::AbstractVector, obs_vals::AbstractVect
         pe_use = pe_raw[keep]
     end
     cbi = (length(hs_use) >= 2 && std(pe_use) > 0.0 && std(hs_use) > 0.0) ?
-          Float64(corspearman(hs_use, pe_use)) : NaN
-    return (; cbi, hs=hs_raw, pe_ratio=pe_raw, n_windows=length(hs_use))
+        Float64(corspearman(hs_use, pe_use)) : NaN
+    return (; cbi, hs = hs_raw, pe_ratio = pe_raw, n_windows = length(hs_use))
 end
 
 struct _CalibNegLogLik
@@ -269,12 +275,14 @@ function calibration_slope(y::AbstractVector, pred::AbstractVector)
         throw(ArgumentError("y and pred must have equal length"))
     all(v -> v == 0.0 || v == 1.0, yf) ||
         throw(ArgumentError("y must contain only 0 and 1"))
-    lp = [logit(clamp(p, 1e-12, 1.0 - 1e-12)) for p in pf]
+    lp = [logit(clamp(p, 1.0e-12, 1.0 - 1.0e-12)) for p in pf]
     obj = _CalibNegLogLik(yf, lp)
-    θ_hat, _, _, H = _optimize_mle(obj, [0.0, 1.0]; model_name=:calibration_slope,
-                                   max_iter=300)
+    θ_hat, _, _, H = _optimize_mle(
+        obj, [0.0, 1.0]; model_name = :calibration_slope,
+        max_iter = 300
+    )
     _, se, _ = _hessian_vcov(H)
-    return (; intercept=θ_hat[1], slope=θ_hat[2], se_intercept=se[1], se_slope=se[2])
+    return (; intercept = θ_hat[1], slope = θ_hat[2], se_intercept = se[1], se_slope = se[2])
 end
 
 # ==============================================================================
@@ -289,8 +297,10 @@ Assign observations at `coords` (`n × 2`) to `nfolds` spatial-block cross-valid
 by tiling the spatial bounding box into an `nx × ny` grid of blocks and allocating
 non-empty blocks across folds in a size-balanced seeded order (Roberts et al. 2017).
 """
-function spatial_block_folds(coords::AbstractMatrix, nx::Integer, ny::Integer;
-                             nfolds::Integer=5, rng::AbstractRNG=Xoshiro(1))
+function spatial_block_folds(
+        coords::AbstractMatrix, nx::Integer, ny::Integer;
+        nfolds::Integer = 5, rng::AbstractRNG = Xoshiro(1)
+    )
     C = _check_finite_matrix(coords, :coords)
     size(C, 2) == 2 ||
         throw(SpatialDomainError(:coords, size(C), "coords must have 2 columns [x y]"))
@@ -305,7 +315,7 @@ function spatial_block_folds(coords::AbstractMatrix, nx::Integer, ny::Integer;
     dy = ymax > ymin ? (ymax - ymin) / ny_i : 1.0
 
     # Group observation indices by spatial block
-    blocks = Dict{Tuple{Int,Int},Vector{Int}}()
+    blocks = Dict{Tuple{Int, Int}, Vector{Int}}()
     for i in 1:n
         bx = clamp(floor(Int, (C[i, 1] - xmin) / dx) + 1, 1, nx_i)
         by = clamp(floor(Int, (C[i, 2] - ymin) / dy) + 1, 1, ny_i)
@@ -322,7 +332,7 @@ function spatial_block_folds(coords::AbstractMatrix, nx::Integer, ny::Integer;
     # Seeded shuffle among equal-sized blocks, then greedy longest-processing-time balancing
     perm = randperm(rng, length(keys_sorted))
     shuf_keys = keys_sorted[perm]
-    sort!(shuf_keys; by=k -> length(blocks[k]), rev=true)
+    sort!(shuf_keys; by = k -> length(blocks[k]), rev = true)
     fold_counts = zeros(Int, kf)
     folds = Vector{Int}(undef, n)
     for key in shuf_keys
@@ -343,8 +353,10 @@ end
 Assign observations to `nfolds` environmental-block cross-validation folds via seeded
 k-means++ clustering in standardised environmental covariate space (Roberts et al. 2017).
 """
-function environmental_block_folds(X::AbstractMatrix, nfolds::Integer;
-                                   rng::AbstractRNG=Xoshiro(1), max_iter::Integer=100)
+function environmental_block_folds(
+        X::AbstractMatrix, nfolds::Integer;
+        rng::AbstractRNG = Xoshiro(1), max_iter::Integer = 100
+    )
     Xf = _check_finite_matrix(X, :X)
     n, p = size(Xf)
     k = Int(nfolds)
@@ -355,8 +367,8 @@ function environmental_block_folds(X::AbstractMatrix, nfolds::Integer;
     for j in 1:p
         col = view(Z, :, j)
         μ = mean(col)
-        σ = std(col; corrected=false)
-        s = σ > 1e-12 ? σ : 1.0
+        σ = std(col; corrected = false)
+        s = σ > 1.0e-12 ? σ : 1.0
         for i in 1:n
             Z[i, j] = (Z[i, j] - μ) / s
         end
@@ -456,7 +468,7 @@ function buffered_loo_folds(coords::AbstractMatrix, radius::Real)
         throw(SpatialDomainError(:radius, radius, "radius must be finite and >= 0"))
     r2 = r * r
     n = size(C, 1)
-    splits = Vector{NamedTuple{(:train, :test),Tuple{Vector{Int},Vector{Int}}}}(undef, n)
+    splits = Vector{NamedTuple{(:train, :test), Tuple{Vector{Int}, Vector{Int}}}}(undef, n)
     @inbounds for i in 1:n
         xi, yi = C[i, 1], C[i, 2]
         tr = Int[]
@@ -468,7 +480,7 @@ function buffered_loo_folds(coords::AbstractMatrix, radius::Real)
                 push!(tr, j)
             end
         end
-        splits[i] = (; train=tr, test=Int[i])
+        splits[i] = (; train = tr, test = Int[i])
     end
     return splits
 end
@@ -488,15 +500,21 @@ Fields:
 """
 struct CVResult
     oof_predictions::Vector{Float64}
-    fold_metrics::Vector{NamedTuple{(:fold, :n_train, :n_test, :auc, :pr_auc, :tss, :brier),
-                                    Tuple{Int,Int,Int,Float64,Float64,Float64,Float64}}}
+    fold_metrics::Vector{
+        NamedTuple{
+            (:fold, :n_train, :n_test, :auc, :pr_auc, :tss, :brier),
+            Tuple{Int, Int, Int, Float64, Float64, Float64, Float64},
+        },
+    }
     auc::Float64
     pr_auc::Float64
     tss::Float64
     tss_threshold::Float64
     brier::Float64
-    calibration::NamedTuple{(:intercept, :slope, :se_intercept, :se_slope),
-                            Tuple{Float64,Float64,Float64,Float64}}
+    calibration::NamedTuple{
+        (:intercept, :slope, :se_intercept, :se_slope),
+        Tuple{Float64, Float64, Float64, Float64},
+    }
     mean_fold_auc::Float64
     sd_fold_auc::Float64
 end
@@ -508,9 +526,9 @@ function _normalize_cv_splits(folds, n::Int)
         uniq = sort!(unique(Int.(folds)))
         length(uniq) >= 2 ||
             throw(ArgumentError("folds must contain at least 2 distinct fold labels"))
-        return [(; train=findall(!=(f), folds), test=findall(==(f), folds)) for f in uniq]
+        return [(; train = findall(!=(f), folds), test = findall(==(f), folds)) for f in uniq]
     elseif folds isa AbstractVector{<:NamedTuple}
-        return [(; train=collect(Int, s.train), test=collect(Int, s.test)) for s in folds]
+        return [(; train = collect(Int, s.train), test = collect(Int, s.test)) for s in folds]
     else
         throw(ArgumentError("folds must be a Vector{Int} of fold labels or a vector of (; train, test) splits"))
     end
@@ -529,9 +547,11 @@ or buffered leave-one-out ([`buffered_loo_folds`](@ref)) cross-validation.
 - `predict_fn`: callable `predict_fn(model, X_test)` returning predicted probabilities
   (default: [`predict_suitability`](@ref)).
 """
-function cross_validate_sdm(fit_fn, coords::AbstractMatrix, X::AbstractMatrix,
-                            y::AbstractVector, folds;
-                            predict_fn=predict_suitability, pass_coords::Bool=false)
+function cross_validate_sdm(
+        fit_fn, coords::AbstractMatrix, X::AbstractMatrix,
+        y::AbstractVector, folds;
+        predict_fn = predict_suitability, pass_coords::Bool = false
+    )
     C = _check_finite_matrix(coords, :coords)
     Xf = _check_finite_matrix(X, :X)
     yf = _check_finite_vector(y, :y)
@@ -543,8 +563,10 @@ function cross_validate_sdm(fit_fn, coords::AbstractMatrix, X::AbstractMatrix,
     splits = _normalize_cv_splits(folds, n)
 
     oof = fill(NaN, n)
-    fmetrics = NamedTuple{(:fold, :n_train, :n_test, :auc, :pr_auc, :tss, :brier),
-                          Tuple{Int,Int,Int,Float64,Float64,Float64,Float64}}[]
+    fmetrics = NamedTuple{
+        (:fold, :n_train, :n_test, :auc, :pr_auc, :tss, :brier),
+        Tuple{Int, Int, Int, Float64, Float64, Float64, Float64},
+    }[]
     for (k, sp) in enumerate(splits)
         tr = sp.train
         te = sp.test
@@ -564,14 +586,22 @@ function cross_validate_sdm(fit_fn, coords::AbstractMatrix, X::AbstractMatrix,
         f_pr = any(==(1.0), y_te) ? pr_auc(y_te, preds) : NaN
         f_tss = both ? tss(y_te, preds).tss : NaN
         f_br = brier_score(y_te, preds)
-        push!(fmetrics,
-              (; fold=k, n_train=length(tr), n_test=length(te), auc=f_auc,
-               pr_auc=f_pr, tss=f_tss, brier=f_br))
+        push!(
+            fmetrics,
+            (;
+                fold = k, n_train = length(tr), n_test = length(te), auc = f_auc,
+                pr_auc = f_pr, tss = f_tss, brier = f_br,
+            )
+        )
     end
     valid = findall(isfinite, oof)
     isempty(valid) &&
-        throw(FittingError(:cross_validate_sdm,
-                           "no valid out-of-fold predictions were produced"))
+        throw(
+        FittingError(
+            :cross_validate_sdm,
+            "no valid out-of-fold predictions were produced"
+        )
+    )
     y_v = yf[valid]
     p_v = oof[valid]
     all_auc = roc_auc(y_v, p_v)
@@ -582,8 +612,10 @@ function cross_validate_sdm(fit_fn, coords::AbstractMatrix, X::AbstractMatrix,
     valid_aucs = Float64[fm.auc for fm in fmetrics if isfinite(fm.auc)]
     m_auc = isempty(valid_aucs) ? NaN : mean(valid_aucs)
     s_auc = length(valid_aucs) > 1 ? std(valid_aucs) : NaN
-    return CVResult(oof, fmetrics, all_auc, all_pr, t_res.tss, t_res.threshold, all_br,
-                    cal, m_auc, s_auc)
+    return CVResult(
+        oof, fmetrics, all_auc, all_pr, t_res.tss, t_res.threshold, all_br,
+        cal, m_auc, s_auc
+    )
 end
 
 # ==============================================================================
@@ -607,7 +639,7 @@ Fields:
 - `var_names::Vector{Symbol}`: environmental variable names.
 - `fraction_novel::Float64`: fraction of valid points with `mess < 0`.
 """
-struct MESSResult{M,D,S}
+struct MESSResult{M, D, S}
     mess::M
     most_dissimilar::D
     similarities::S
@@ -615,13 +647,19 @@ struct MESSResult{M,D,S}
     fraction_novel::Float64
 end
 
-function _mess_matrix(ref::Matrix{Float64}, proj::Matrix{Float64},
-                      vnames::Vector{Symbol})
+function _mess_matrix(
+        ref::Matrix{Float64}, proj::Matrix{Float64},
+        vnames::Vector{Symbol}
+    )
     n_ref, p = size(ref)
     n_proj = size(proj, 1)
     size(proj, 2) == p ||
-        throw(ExtrapolationError(:proj, size(proj, 2),
-                                 "projection matrix has $(size(proj, 2)) columns, expected $p"))
+        throw(
+        ExtrapolationError(
+            :proj, size(proj, 2),
+            "projection matrix has $(size(proj, 2)) columns, expected $p"
+        )
+    )
     n_ref >= 2 || throw(ArgumentError("reference matrix must have at least 2 rows"))
     sims = Matrix{Float64}(undef, n_proj, p)
     for j in 1:p
@@ -630,8 +668,12 @@ function _mess_matrix(ref::Matrix{Float64}, proj::Matrix{Float64},
         vmax = rcol[end]
         span = vmax - vmin
         span > 0.0 ||
-            throw(ExtrapolationError(vnames[j], vmin,
-                                     "reference variable :$(vnames[j]) has zero range"))
+            throw(
+            ExtrapolationError(
+                vnames[j], vmin,
+                "reference variable :$(vnames[j]) has zero range"
+            )
+        )
         inv_span = 100.0 / span
         inv_n = 100.0 / n_ref
         @inbounds for i in 1:n_proj
@@ -677,7 +719,7 @@ Compute the exact Elith et al. (2010) Multivariate Environmental Similarity Surf
 extrapolation beyond the training envelope, and `most_dissimilar` identifies the driving
 covariate at each location.
 """
-function mess_surface(ref::AbstractMatrix, proj::AbstractMatrix; var_names=nothing)
+function mess_surface(ref::AbstractMatrix, proj::AbstractMatrix; var_names = nothing)
     Rf = _check_finite_matrix(ref, :ref)
     Pf = _check_finite_matrix(proj, :proj)
     vnames = _clean_names(var_names, size(Rf, 2), "x")
@@ -685,8 +727,10 @@ function mess_surface(ref::AbstractMatrix, proj::AbstractMatrix; var_names=nothi
     return MESSResult(mess_v, mod_v, sims, vnames, frac)
 end
 
-function mess_surface(ref_grid::EnvironmentalGrid, proj_grid::EnvironmentalGrid;
-                      layers::AbstractVector{Symbol}=ref_grid.layer_names)
+function mess_surface(
+        ref_grid::EnvironmentalGrid, proj_grid::EnvironmentalGrid;
+        layers::AbstractVector{Symbol} = ref_grid.layer_names
+    )
     q_ref = background_quadrature(ref_grid; layers)
     q_proj = background_quadrature(proj_grid; layers)
     vnames = collect(Symbol, layers)
@@ -694,7 +738,7 @@ function mess_surface(ref_grid::EnvironmentalGrid, proj_grid::EnvironmentalGrid;
     ny, nx = length(proj_grid.ys), length(proj_grid.xs)
     mess_mat = fill(NaN, ny, nx)
     mod_mat = fill(:none, ny, nx)
-    sim_dict = Dict{Symbol,Matrix{Float64}}(s => fill(NaN, ny, nx) for s in vnames)
+    sim_dict = Dict{Symbol, Matrix{Float64}}(s => fill(NaN, ny, nx) for s in vnames)
     @inbounds for q in eachindex(q_proj.indices)
         ci = q_proj.indices[q]
         mess_mat[ci] = mess_v[q]
@@ -715,17 +759,21 @@ Compute multivariate Mahalanobis distance ``d_M(x) = \\sqrt{(x - \\mu)^\\top \\S
 (x - \\mu)}`` and corresponding ``\\chi^2_p`` upper-tail novelty p-value for each projected
 point or grid cell relative to the reference distribution.
 """
-function mahalanobis_novelty(ref::AbstractMatrix, proj::AbstractMatrix; ridge::Real=1e-10)
+function mahalanobis_novelty(ref::AbstractMatrix, proj::AbstractMatrix; ridge::Real = 1.0e-10)
     Rf = _check_finite_matrix(ref, :ref)
     Pf = _check_finite_matrix(proj, :proj)
     n_ref, p = size(Rf)
     size(Pf, 2) == p ||
-        throw(ExtrapolationError(:proj, size(Pf, 2),
-                                 "projection matrix has $(size(Pf, 2)) columns, expected $p"))
+        throw(
+        ExtrapolationError(
+            :proj, size(Pf, 2),
+            "projection matrix has $(size(Pf, 2)) columns, expected $p"
+        )
+    )
     n_ref > p ||
         throw(ArgumentError("mahalanobis_novelty requires more reference rows ($n_ref) than variables ($p)"))
-    μ = vec(mean(Rf; dims=1))
-    Σ = Matrix{Float64}(cov(Rf; dims=1))
+    μ = vec(mean(Rf; dims = 1))
+    Σ = Matrix{Float64}(cov(Rf; dims = 1))
     Σ_reg = Matrix{Float64}(0.5 .* (Σ .+ Σ')) + Float64(ridge) * I
     Σ_inv = inv(Symmetric(Σ_reg))
     n_proj = size(Pf, 1)
@@ -741,12 +789,14 @@ function mahalanobis_novelty(ref::AbstractMatrix, proj::AbstractMatrix; ridge::R
         dist[i] = sqrt(d2)
         pval[i] = ccdf(chi, d2)
     end
-    return (; distance=dist, p_value=pval, mean_ref=μ, cov_ref=Σ)
+    return (; distance = dist, p_value = pval, mean_ref = μ, cov_ref = Σ)
 end
 
-function mahalanobis_novelty(ref_grid::EnvironmentalGrid, proj_grid::EnvironmentalGrid;
-                             layers::AbstractVector{Symbol}=ref_grid.layer_names,
-                             ridge::Real=1e-10)
+function mahalanobis_novelty(
+        ref_grid::EnvironmentalGrid, proj_grid::EnvironmentalGrid;
+        layers::AbstractVector{Symbol} = ref_grid.layer_names,
+        ridge::Real = 1.0e-10
+    )
     q_ref = background_quadrature(ref_grid; layers)
     q_proj = background_quadrature(proj_grid; layers)
     res = mahalanobis_novelty(q_ref.covariates, q_proj.covariates; ridge)
@@ -758,7 +808,7 @@ function mahalanobis_novelty(ref_grid::EnvironmentalGrid, proj_grid::Environment
         d_mat[ci] = res.distance[q]
         p_mat[ci] = res.p_value[q]
     end
-    return (; distance=d_mat, p_value=p_mat, mean_ref=res.mean_ref, cov_ref=res.cov_ref)
+    return (; distance = d_mat, p_value = p_mat, mean_ref = res.mean_ref, cov_ref = res.cov_ref)
 end
 
 # ==============================================================================
@@ -779,8 +829,10 @@ Compute geographic niche overlap metrics between two nonnegative suitability dis
   ``1 - \\frac{1}{2} \\sum_i (\\sqrt{p_i} - \\sqrt{q_i})^2 = \\sum_i \\sqrt{p_i q_i} \\in [0, 1]``.
 - **`hellinger`**: Hellinger distance ``\\sqrt{\\sum_i (\\sqrt{p_i} - \\sqrt{q_i})^2}``.
 """
-function niche_overlap(p::AbstractArray{<:Real}, q::AbstractArray{<:Real};
-                       mask::Union{Nothing,AbstractArray{Bool}}=nothing)
+function niche_overlap(
+        p::AbstractArray{<:Real}, q::AbstractArray{<:Real};
+        mask::Union{Nothing, AbstractArray{Bool}} = nothing
+    )
     size(p) == size(q) ||
         throw(ArgumentError("p ($(size(p))) and q ($(size(q))) must have equal size"))
     pv = Float64[]
@@ -814,36 +866,42 @@ function niche_overlap(p::AbstractArray{<:Real}, q::AbstractArray{<:Real};
     end
     D = clamp(1.0 - 0.5 * l1, 0.0, 1.0)
     I_val = clamp(1.0 - 0.5 * h2, 0.0, 1.0)
-    return (; D, I=I_val, hellinger=sqrt(max(h2, 0.0)))
+    return (; D, I = I_val, hellinger = sqrt(max(h2, 0.0)))
 end
 
 function niche_overlap(p::SpatialPrediction, q::SpatialPrediction)
     size(p.values) == size(q.values) ||
-        throw(SpatialDomainError(:grid, (size(p.values), size(q.values)),
-                                 "predictions must have matching grid dimensions"))
+        throw(
+        SpatialDomainError(
+            :grid, (size(p.values), size(q.values)),
+            "predictions must have matching grid dimensions"
+        )
+    )
     m = p.grid.mask .& q.grid.mask
-    return niche_overlap(p.values, q.values; mask=m)
+    return niche_overlap(p.values, q.values; mask = m)
 end
 
 # Exact 2D convex hull area (Extent of Occurrence, EOO) via Andrew's monotone chain + shoelace
-function _cross2d(o::Tuple{Float64,Float64}, a::Tuple{Float64,Float64},
-                  b::Tuple{Float64,Float64})
+function _cross2d(
+        o::Tuple{Float64, Float64}, a::Tuple{Float64, Float64},
+        b::Tuple{Float64, Float64}
+    )
     return (a[1] - o[1]) * (b[2] - o[2]) - (a[2] - o[2]) * (b[1] - o[1])
 end
 
-function _convex_hull_area(pts::Vector{Tuple{Float64,Float64}})
+function _convex_hull_area(pts::Vector{Tuple{Float64, Float64}})
     n = length(pts)
     n < 3 && return 0.0
     sorted = sort(unique(pts))
     length(sorted) < 3 && return 0.0
-    lower = Tuple{Float64,Float64}[]
+    lower = Tuple{Float64, Float64}[]
     for p in sorted
         while length(lower) >= 2 && _cross2d(lower[end - 1], lower[end], p) <= 0.0
             pop!(lower)
         end
         push!(lower, p)
     end
-    upper = Tuple{Float64,Float64}[]
+    upper = Tuple{Float64, Float64}[]
     for p in Iterators.reverse(sorted)
         while length(upper) >= 2 && _cross2d(upper[end - 1], upper[end], p) <= 0.0
             pop!(upper)
@@ -883,12 +941,18 @@ computes `centroid_shift_distance`, `centroid_shift_bearing` (degrees clockwise 
 North), `aoo_change`, `aoo_ratio`, `eoo_change`, `gained_area`, `lost_area`, `stable_area`,
 and `overlap` ([`niche_overlap`](@ref)).
 """
-function range_metrics(grid::EnvironmentalGrid, suitability::AbstractMatrix{<:Real};
-                       threshold::Real=0.5)
+function range_metrics(
+        grid::EnvironmentalGrid, suitability::AbstractMatrix{<:Real};
+        threshold::Real = 0.5
+    )
     ny, nx = length(grid.ys), length(grid.xs)
     size(suitability) == (ny, nx) ||
-        throw(SpatialDomainError(:suitability, size(suitability),
-                                 "suitability matrix size $(size(suitability)) != ($ny, $nx)"))
+        throw(
+        SpatialDomainError(
+            :suitability, size(suitability),
+            "suitability matrix size $(size(suitability)) != ($ny, $nx)"
+        )
+    )
     thr = Float64(threshold)
     xe = _cell_edges(grid.xs)
     ye = _cell_edges(grid.ys)
@@ -903,7 +967,7 @@ function range_metrics(grid::EnvironmentalGrid, suitability::AbstractMatrix{<:Re
     by = 0.0
     aoo = 0.0
     exp_area = 0.0
-    occ_pts = Tuple{Float64,Float64}[]
+    occ_pts = Tuple{Float64, Float64}[]
     tot_cells = 0
     for j in 1:nx, i in 1:ny
         grid.mask[i, j] || continue
@@ -929,20 +993,28 @@ function range_metrics(grid::EnvironmentalGrid, suitability::AbstractMatrix{<:Re
     eoo = _convex_hull_area(occ_pts)
     n_occ = length(occ_pts)
     prev = tot_cells > 0 ? n_occ / tot_cells : NaN
-    return (; centroid, binary_centroid=bin_centroid, aoo, expected_area=exp_area, eoo,
-            occupied_cells=n_occ, total_cells=tot_cells, prevalence=prev)
+    return (;
+        centroid, binary_centroid = bin_centroid, aoo, expected_area = exp_area, eoo,
+        occupied_cells = n_occ, total_cells = tot_cells, prevalence = prev,
+    )
 end
 
-function range_metrics(pred::SpatialPrediction; threshold::Real=0.5)
+function range_metrics(pred::SpatialPrediction; threshold::Real = 0.5)
     return range_metrics(pred.grid, pred.values; threshold)
 end
 
-function range_metrics(pred_current::SpatialPrediction, pred_future::SpatialPrediction;
-                       threshold::Real=0.5)
+function range_metrics(
+        pred_current::SpatialPrediction, pred_future::SpatialPrediction;
+        threshold::Real = 0.5
+    )
     size(pred_current.values) == size(pred_future.values) ||
-        throw(SpatialDomainError(:grid,
-                                 (size(pred_current.values), size(pred_future.values)),
-                                 "current and future predictions must share grid dimensions"))
+        throw(
+        SpatialDomainError(
+            :grid,
+            (size(pred_current.values), size(pred_future.values)),
+            "current and future predictions must share grid dimensions"
+        )
+    )
     r1 = range_metrics(pred_current; threshold)
     r2 = range_metrics(pred_future; threshold)
     dx_c = r2.centroid[1] - r1.centroid[1]
@@ -978,10 +1050,12 @@ function range_metrics(pred_current::SpatialPrediction, pred_future::SpatialPred
     end
     ov = niche_overlap(pred_current, pred_future)
     aoo_ratio = r1.aoo > 0.0 ? r2.aoo / r1.aoo : NaN
-    return (; current=r1, future=r2, centroid_shift_distance=dist,
-            centroid_shift_bearing=bearing, aoo_change=r2.aoo - r1.aoo, aoo_ratio,
-            eoo_change=r2.eoo - r1.eoo, gained_area=gained, lost_area=lost,
-            stable_area=stable, overlap=ov)
+    return (;
+        current = r1, future = r2, centroid_shift_distance = dist,
+        centroid_shift_bearing = bearing, aoo_change = r2.aoo - r1.aoo, aoo_ratio,
+        eoo_change = r2.eoo - r1.eoo, gained_area = gained, lost_area = lost,
+        stable_area = stable, overlap = ov,
+    )
 end
 
 # ==============================================================================
@@ -997,11 +1071,13 @@ end
 Estimate permutation variable importance for `model` by randomly shuffling each covariate
 column `n_perm` times (with seeded `rng`) and measuring the drop in `metric(y, pred)`.
 """
-function permutation_importance(model, X::AbstractMatrix, y::AbstractVector;
-                                metric=roc_auc, n_perm::Integer=20,
-                                rng::AbstractRNG=Xoshiro(1),
-                                predict_fn=predict_suitability,
-                                covariate_names=nothing)
+function permutation_importance(
+        model, X::AbstractMatrix, y::AbstractVector;
+        metric = roc_auc, n_perm::Integer = 20,
+        rng::AbstractRNG = Xoshiro(1),
+        predict_fn = predict_suitability,
+        covariate_names = nothing
+    )
     Xf = _check_finite_matrix(X, :X)
     yf = _check_finite_vector(y, :y)
     n, p = size(Xf)
@@ -1037,7 +1113,7 @@ function permutation_importance(model, X::AbstractMatrix, y::AbstractVector;
     pos_drops = max.(drops, 0.0)
     tot = sum(pos_drops)
     normed = tot > 0.0 ? pos_drops ./ tot : zeros(p)
-    return (; names, baseline=base_score, raw_drop=drops, normalized=normed, se=ses)
+    return (; names, baseline = base_score, raw_drop = drops, normalized = normed, se = ses)
 end
 
 """
@@ -1049,9 +1125,11 @@ Evaluate the marginal response curve of `model` across `n_grid` evenly spaced va
 covariate `var` (column index `Int` or `Symbol`) while holding all other covariates fixed
 at their training `:mean` or `:median`.
 """
-function response_curve(model, X::AbstractMatrix, var::Union{Integer,Symbol};
-                        n_grid::Integer=50, fixed::Symbol=:mean,
-                        predict_fn=predict_suitability, covariate_names=nothing)
+function response_curve(
+        model, X::AbstractMatrix, var::Union{Integer, Symbol};
+        n_grid::Integer = 50, fixed::Symbol = :mean,
+        predict_fn = predict_suitability, covariate_names = nothing
+    )
     fixed in (:mean, :median) ||
         throw(ArgumentError("fixed must be :mean or :median, got :$fixed"))
     Xf = _check_finite_matrix(X, :X)
@@ -1075,14 +1153,16 @@ function response_curve(model, X::AbstractMatrix, var::Union{Integer,Symbol};
             throw(ArgumentError("variable :$var not found among $(names)"))
         idx
     end
-    base_row = [fixed === :mean ? mean(view(Xf, :, k)) : median(view(Xf, :, k))
-                for k in 1:p]
+    base_row = [
+        fixed === :mean ? mean(view(Xf, :, k)) : median(view(Xf, :, k))
+            for k in 1:p
+    ]
     lo, hi = extrema(view(Xf, :, j))
-    grid_vals = collect(range(lo, hi; length=ng))
+    grid_vals = collect(range(lo, hi; length = ng))
     X_new = repeat(base_row', ng, 1)
     X_new[:, j] .= grid_vals
     resp = Float64.(predict_fn(model, X_new))
-    return (; variable=names[j], grid=grid_vals, response=resp)
+    return (; variable = names[j], grid = grid_vals, response = resp)
 end
 
 """
@@ -1106,10 +1186,12 @@ struct SDMEnsemble <: AbstractSDM
     weights::Vector{Float64}
     model_names::Vector{Symbol}
     method::Symbol
-    function SDMEnsemble(models::AbstractVector{<:AbstractSDM};
-                         weights::Union{Nothing,AbstractVector{<:Real}}=nothing,
-                         method::Symbol=(weights === nothing ? :uniform : :custom),
-                         names=nothing)
+    function SDMEnsemble(
+            models::AbstractVector{<:AbstractSDM};
+            weights::Union{Nothing, AbstractVector{<:Real}} = nothing,
+            method::Symbol = (weights === nothing ? :uniform : :custom),
+            names = nothing
+        )
         M = length(models)
         M >= 1 || throw(ArgumentError("SDMEnsemble requires at least one model"))
         mvec = AbstractSDM[m for m in models]
@@ -1128,8 +1210,10 @@ struct SDMEnsemble <: AbstractSDM
         elseif method === :uniform
             fill(1.0 / M, M)
         elseif method === :aic || method === :aicc
-            scores = Float64[method === :aic ? Float64(StatsAPI.aic(m)) :
-                             Float64(StatsAPI.aicc(m)) for m in mvec]
+            scores = Float64[
+                method === :aic ? Float64(StatsAPI.aic(m)) :
+                    Float64(StatsAPI.aicc(m)) for m in mvec
+            ]
             all(isfinite, scores) ||
                 throw(ArgumentError("all models must have finite :$method values for BMA weighting"))
             d = scores .- minimum(scores)
@@ -1144,8 +1228,10 @@ end
 
 _model_covariate_names(ens::SDMEnsemble) = _model_covariate_names(ens.models[1])
 
-function predict_suitability(ens::SDMEnsemble, X::AbstractMatrix;
-                             return_sd::Bool=false, se::Bool=false, kwargs...)
+function predict_suitability(
+        ens::SDMEnsemble, X::AbstractMatrix;
+        return_sd::Bool = false, se::Bool = false, kwargs...
+    )
     want_sd = return_sd || se
     M = length(ens.models)
     preds = [Float64.(predict_suitability(m, X; kwargs...)) for m in ens.models]
@@ -1171,13 +1257,15 @@ function predict_suitability(ens::SDMEnsemble, X::AbstractMatrix;
     return μ, sqrt.(max.(v, 0.0))
 end
 
-function spatial_predict(ens::SDMEnsemble, grid::EnvironmentalGrid;
-                         type::Symbol=:cloglog,
-                         layers::Union{Nothing,AbstractVector{Symbol}}=nothing,
-                         kwargs...)
+function spatial_predict(
+        ens::SDMEnsemble, grid::EnvironmentalGrid;
+        type::Symbol = :cloglog,
+        layers::Union{Nothing, AbstractVector{Symbol}} = nothing,
+        kwargs...
+    )
     req_layers = layers === nothing ? _model_covariate_names(ens) : collect(Symbol, layers)
-    quad = background_quadrature(grid; layers=req_layers)
-    μ, σ = predict_suitability(ens, quad.covariates; return_sd=true, type, kwargs...)
+    quad = background_quadrature(grid; layers = req_layers)
+    μ, σ = predict_suitability(ens, quad.covariates; return_sd = true, type, kwargs...)
     ny, nx = length(grid.ys), length(grid.xs)
     V = fill(NaN, ny, nx)
     S = fill(NaN, ny, nx)

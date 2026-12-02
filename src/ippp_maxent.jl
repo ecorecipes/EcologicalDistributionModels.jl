@@ -118,8 +118,10 @@ function (obj::_MaxEntNegProfileLL)(β::AbstractVector)
     return obj.m * log_Z - dot(obj.sum_phi_p, β) + 0.5 * obj.lambda2_scaled * sum(abs2, β)
 end
 
-function _validate_quadrature(X_pres::AbstractMatrix, X_bg::AbstractMatrix,
-                              bg_weights::AbstractVector)
+function _validate_quadrature(
+        X_pres::AbstractMatrix, X_bg::AbstractMatrix,
+        bg_weights::AbstractVector
+    )
     Xp = _check_finite_matrix(X_pres, :X_pres)
     Xq = _check_finite_matrix(X_bg, :X_bg)
     w = _check_finite_vector(bg_weights, :weights)
@@ -131,13 +133,19 @@ function _validate_quadrature(X_pres::AbstractMatrix, X_bg::AbstractMatrix,
     length(w) == size(Xq, 1) ||
         throw(ArgumentError("weights length ($(length(w))) must match X_bg rows ($(size(Xq, 1)))"))
     all(>(0.0), w) ||
-        throw(SpatialDomainError(:weights, minimum(w),
-                                 "all quadrature weights must be positive"))
+        throw(
+        SpatialDomainError(
+            :weights, minimum(w),
+            "all quadrature weights must be positive"
+        )
+    )
     return Xp, Xq, w
 end
 
-function _gibbs_summary(Phi_q::Matrix{Float64}, log_w::Vector{Float64},
-                        β::Vector{Float64})
+function _gibbs_summary(
+        Phi_q::Matrix{Float64}, log_w::Vector{Float64},
+        β::Vector{Float64}
+    )
     η_q = Phi_q * β
     log_Z = _weighted_logsumexp(η_q, log_w)
     log_p = η_q .+ log_w .- log_Z
@@ -165,33 +173,37 @@ Passing an [`OccurrenceDataset`](@ref) (with `kind === :presence_only`) and an
 
 Returns an [`IPPPModel`](@ref) with exact `ForwardDiff` Hessian standard errors.
 """
-function fit_ippp(X_pres::AbstractMatrix, X_bg::AbstractMatrix,
-                  weights::AbstractVector{<:Real}=ones(size(X_bg, 1));
-                  classes::AbstractVector{Symbol}=Symbol[:linear],
-                  n_hinges::Integer=4, standardize::Bool=true,
-                  lambda::Real=0.0, covariate_names=nothing,
-                  feature_spec::Union{Nothing,FeatureSpec}=nothing,
-                  max_iter::Integer=1000)
+function fit_ippp(
+        X_pres::AbstractMatrix, X_bg::AbstractMatrix,
+        weights::AbstractVector{<:Real} = ones(size(X_bg, 1));
+        classes::AbstractVector{Symbol} = Symbol[:linear],
+        n_hinges::Integer = 4, standardize::Bool = true,
+        lambda::Real = 0.0, covariate_names = nothing,
+        feature_spec::Union{Nothing, FeatureSpec} = nothing,
+        max_iter::Integer = 1000
+    )
     Xp, Xq, w = _validate_quadrature(X_pres, X_bg, weights)
     lam = Float64(lambda)
     (isfinite(lam) && lam >= 0.0) ||
         throw(ArgumentError("lambda must be finite and >= 0, got $lambda"))
     spec = feature_spec === nothing ?
-           build_feature_spec(Xq; covariate_names, classes, n_hinges, standardize) :
-           feature_spec
+        build_feature_spec(Xq; covariate_names, classes, n_hinges, standardize) :
+        feature_spec
     Phi_p = transform_features(spec, Xp)
     Phi_q = transform_features(spec, Xq)
     m = size(Phi_p, 1)
     d = size(Phi_p, 2)
-    sum_phi_p = vec(sum(Phi_p; dims=1))
+    sum_phi_p = vec(sum(Phi_p; dims = 1))
     log_w = log.(w)
     domain_area = sum(w)
 
     θ0 = zeros(d + 1)
     θ0[1] = log(m / domain_area)
     obj = _IPPPNegLogLik(sum_phi_p, Float64(m), Phi_q, log_w, lam)
-    θ_hat, _, conv, H = _optimize_mle(obj, θ0; model_name=:fit_ippp,
-                                      max_iter=Int(max_iter))
+    θ_hat, _, conv, H = _optimize_mle(
+        obj, θ0; model_name = :fit_ippp,
+        max_iter = Int(max_iter)
+    )
     α_hat = θ_hat[1]
     β_hat = θ_hat[2:end]
     log_Z, eta_offset, entropy = _gibbs_summary(Phi_q, log_w, β_hat)
@@ -201,16 +213,20 @@ function fit_ippp(X_pres::AbstractMatrix, X_bg::AbstractMatrix,
     aic_val = -2.0 * ll + 2.0 * k
     aicc_val = _aicc(ll, k, m)
     pnames = vcat([:intercept], feature_names(spec))
-    return IPPPModel(α_hat, β_hat, θ_hat, se, V, pnames, spec, ll, aic_val, aicc_val, m,
-                     size(Phi_q, 1), lam, domain_area, log_Z, eta_offset, entropy, conv)
+    return IPPPModel(
+        α_hat, β_hat, θ_hat, se, V, pnames, spec, ll, aic_val, aicc_val, m,
+        size(Phi_q, 1), lam, domain_area, log_Z, eta_offset, entropy, conv
+    )
 end
 
 function fit_ippp(data::OccurrenceDataset, grid::EnvironmentalGrid; kwargs...)
     data.kind === :presence_only ||
         throw(ArgumentError("fit_ippp requires a :presence_only dataset, got :$(data.kind)"))
-    quad = background_quadrature(grid; layers=data.covariate_names)
-    return fit_ippp(data.covariates, quad.covariates, quad.weights;
-                    covariate_names=data.covariate_names, kwargs...)
+    quad = background_quadrature(grid; layers = data.covariate_names)
+    return fit_ippp(
+        data.covariates, quad.covariates, quad.weights;
+        covariate_names = data.covariate_names, kwargs...
+    )
 end
 
 """
@@ -230,32 +246,36 @@ scaling `lambda_ippp = m * lambda_maxent` (in particular at `lambda = 0`), the f
 coefficients ``\\hat{\\beta}`` match [`fit_ippp`](@ref) to machine precision (Renner &
 Warton 2013).
 """
-function fit_maxent(X_pres::AbstractMatrix, X_bg::AbstractMatrix,
-                    weights::AbstractVector{<:Real}=ones(size(X_bg, 1));
-                    classes::AbstractVector{Symbol}=Symbol[:linear],
-                    n_hinges::Integer=4, standardize::Bool=true,
-                    lambda::Real=0.0, covariate_names=nothing,
-                    feature_spec::Union{Nothing,FeatureSpec}=nothing,
-                    max_iter::Integer=1000)
+function fit_maxent(
+        X_pres::AbstractMatrix, X_bg::AbstractMatrix,
+        weights::AbstractVector{<:Real} = ones(size(X_bg, 1));
+        classes::AbstractVector{Symbol} = Symbol[:linear],
+        n_hinges::Integer = 4, standardize::Bool = true,
+        lambda::Real = 0.0, covariate_names = nothing,
+        feature_spec::Union{Nothing, FeatureSpec} = nothing,
+        max_iter::Integer = 1000
+    )
     Xp, Xq, w = _validate_quadrature(X_pres, X_bg, weights)
     lam = Float64(lambda)
     (isfinite(lam) && lam >= 0.0) ||
         throw(ArgumentError("lambda must be finite and >= 0, got $lambda"))
     spec = feature_spec === nothing ?
-           build_feature_spec(Xq; covariate_names, classes, n_hinges, standardize) :
-           feature_spec
+        build_feature_spec(Xq; covariate_names, classes, n_hinges, standardize) :
+        feature_spec
     Phi_p = transform_features(spec, Xp)
     Phi_q = transform_features(spec, Xq)
     m = size(Phi_p, 1)
     d = size(Phi_p, 2)
-    sum_phi_p = vec(sum(Phi_p; dims=1))
+    sum_phi_p = vec(sum(Phi_p; dims = 1))
     log_w = log.(w)
     domain_area = sum(w)
 
     β0 = zeros(d)
     obj = _MaxEntNegProfileLL(sum_phi_p, Float64(m), Phi_q, log_w, Float64(m) * lam)
-    β_hat, _, conv, H = _optimize_mle(obj, β0; model_name=:fit_maxent,
-                                      max_iter=Int(max_iter))
+    β_hat, _, conv, H = _optimize_mle(
+        obj, β0; model_name = :fit_maxent,
+        max_iter = Int(max_iter)
+    )
     log_Z, eta_offset, entropy = _gibbs_summary(Phi_q, log_w, β_hat)
     # Profile Poisson log-likelihood up to the constant m(log m - 1): exact Poisson ll at α̂
     α_equiv = log(Float64(m)) - log_Z
@@ -265,17 +285,21 @@ function fit_maxent(X_pres::AbstractMatrix, X_bg::AbstractMatrix,
     k = d
     aic_val = -2.0 * ll + 2.0 * (k + 1)
     aicc_val = _aicc(ll, k + 1, m)
-    return MaxEntModel(β_hat, copy(β_hat), se, V, feature_names(spec), spec, ll, J,
-                       aic_val, aicc_val, m, size(Phi_q, 1), lam, domain_area, log_Z,
-                       eta_offset, entropy, conv)
+    return MaxEntModel(
+        β_hat, copy(β_hat), se, V, feature_names(spec), spec, ll, J,
+        aic_val, aicc_val, m, size(Phi_q, 1), lam, domain_area, log_Z,
+        eta_offset, entropy, conv
+    )
 end
 
 function fit_maxent(data::OccurrenceDataset, grid::EnvironmentalGrid; kwargs...)
     data.kind === :presence_only ||
         throw(ArgumentError("fit_maxent requires a :presence_only dataset, got :$(data.kind)"))
-    quad = background_quadrature(grid; layers=data.covariate_names)
-    return fit_maxent(data.covariates, quad.covariates, quad.weights;
-                      covariate_names=data.covariate_names, kwargs...)
+    quad = background_quadrature(grid; layers = data.covariate_names)
+    return fit_maxent(
+        data.covariates, quad.covariates, quad.weights;
+        covariate_names = data.covariate_names, kwargs...
+    )
 end
 
 """
@@ -317,9 +341,11 @@ Supported `type` values for [`IPPPModel`](@ref) and [`MaxEntModel`](@ref):
   between matched [`IPPPModel`](@ref) and [`MaxEntModel`](@ref)).
 - `:link`: linear predictor ``\\eta(s)``.
 """
-function predict_suitability(model::IPPPModel, X::AbstractMatrix;
-                             type::Symbol=:cloglog, area::Real=1.0, tau::Real=0.5,
-                             se::Bool=false)
+function predict_suitability(
+        model::IPPPModel, X::AbstractMatrix;
+        type::Symbol = :cloglog, area::Real = 1.0, tau::Real = 0.5,
+        se::Bool = false
+    )
     type in (:cloglog, :logistic, :raw, :relative, :link) ||
         throw(ArgumentError("type must be :cloglog, :logistic, :raw, :relative, or :link; got :$type"))
     (isfinite(area) && area > 0.0) ||
@@ -353,7 +379,7 @@ function predict_suitability(model::IPPPModel, X::AbstractMatrix;
     end
     se || return vals
     X_des = hcat(ones(n), Φ)
-    var_eta = max.(vec(sum((X_des * model.vcov) .* X_des; dims=2)), 0.0)
+    var_eta = max.(vec(sum((X_des * model.vcov) .* X_des; dims = 2)), 0.0)
     se_eta = sqrt.(var_eta)
     if type === :link
         return vals, se_eta
@@ -365,16 +391,18 @@ function predict_suitability(model::IPPPModel, X::AbstractMatrix;
         end
         return vals, deriv .* se_eta
     elseif type === :logistic
-        var_f = max.(vec(sum((Φ * model.vcov[2:end, 2:end]) .* Φ; dims=2)), 0.0)
+        var_f = max.(vec(sum((Φ * model.vcov[2:end, 2:end]) .* Φ; dims = 2)), 0.0)
         return vals, vals .* (1.0 .- vals) .* sqrt.(var_f)
     else
-        var_f = max.(vec(sum((Φ * model.vcov[2:end, 2:end]) .* Φ; dims=2)), 0.0)
+        var_f = max.(vec(sum((Φ * model.vcov[2:end, 2:end]) .* Φ; dims = 2)), 0.0)
         return vals, vals .* sqrt.(var_f)
     end
 end
 
-function predict_suitability(model::MaxEntModel, X::AbstractMatrix;
-                             type::Symbol=:cloglog, tau::Real=0.5, se::Bool=false)
+function predict_suitability(
+        model::MaxEntModel, X::AbstractMatrix;
+        type::Symbol = :cloglog, tau::Real = 0.5, se::Bool = false
+    )
     type in (:cloglog, :logistic, :raw, :relative, :link) ||
         throw(ArgumentError("type must be :cloglog, :logistic, :raw, :relative, or :link; got :$type"))
     (isfinite(tau) && 0.0 < tau < 1.0) ||
@@ -394,15 +422,17 @@ function predict_suitability(model::MaxEntModel, X::AbstractMatrix;
         η
     end
     se || return vals
-    var_eta = max.(vec(sum((Φ * model.vcov) .* Φ; dims=2)), 0.0)
+    var_eta = max.(vec(sum((Φ * model.vcov) .* Φ; dims = 2)), 0.0)
     se_eta = sqrt.(var_eta)
     if type === :link
         return vals, se_eta
     elseif type === :cloglog
-        deriv = [let u = clamp(η[i] - model.eta_offset, -36.0, 36.0)
-                     exp(u - exp(u))
-                 end
-                 for i in eachindex(η)]
+        deriv = [
+            let u = clamp(η[i] - model.eta_offset, -36.0, 36.0)
+                exp(u - exp(u))
+            end
+                for i in eachindex(η)
+        ]
         return vals, deriv .* se_eta
     elseif type === :logistic
         return vals, vals .* (1.0 .- vals) .* se_eta
@@ -422,17 +452,19 @@ Project a fitted species distribution model across all unmasked cells of `grid`,
 a [`SpatialPrediction`](@ref) whose `.values` matrix has size `(length(grid.ys),
 length(grid.xs))` with `NaN` outside `grid.mask`.
 """
-function spatial_predict(model::AbstractSDM, grid::EnvironmentalGrid;
-                         type::Symbol=:cloglog,
-                         layers::Union{Nothing,AbstractVector{Symbol}}=nothing,
-                         se::Bool=false, kwargs...)
+function spatial_predict(
+        model::AbstractSDM, grid::EnvironmentalGrid;
+        type::Symbol = :cloglog,
+        layers::Union{Nothing, AbstractVector{Symbol}} = nothing,
+        se::Bool = false, kwargs...
+    )
     req_layers = layers === nothing ? _model_covariate_names(model) :
-                 collect(Symbol, layers)
-    quad = background_quadrature(grid; layers=req_layers)
+        collect(Symbol, layers)
+    quad = background_quadrature(grid; layers = req_layers)
     ny, nx = length(grid.ys), length(grid.xs)
     V = fill(NaN, ny, nx)
     if se
-        vals, ses = predict_suitability(model, quad.covariates; type, se=true, kwargs...)
+        vals, ses = predict_suitability(model, quad.covariates; type, se = true, kwargs...)
         S = fill(NaN, ny, nx)
         @inbounds for q in eachindex(quad.indices)
             ci = quad.indices[q]
@@ -441,7 +473,7 @@ function spatial_predict(model::AbstractSDM, grid::EnvironmentalGrid;
         end
         return SpatialPrediction(grid, V, S, type, nameof(typeof(model)))
     else
-        vals = predict_suitability(model, quad.covariates; type, se=false, kwargs...)
+        vals = predict_suitability(model, quad.covariates; type, se = false, kwargs...)
         @inbounds for q in eachindex(quad.indices)
             V[quad.indices[q]] = vals[q]
         end

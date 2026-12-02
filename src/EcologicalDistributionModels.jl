@@ -41,12 +41,12 @@ module EcologicalDistributionModels
 
 using Distributions: Chisq, Normal, Poisson, ccdf, quantile
 using EcologicalInterfaces: EcologicalInterfaces, NoIntervention, apply_action,
-                            draw_weights, no_intervention, outcome, parameter_draws,
-                            simulate, spatial_crs, spatial_extent, spatial_orientation,
-                            spatial_resolution, with_parameters
+    draw_weights, no_intervention, outcome, parameter_draws,
+    simulate, spatial_crs, spatial_extent, spatial_orientation,
+    spatial_resolution, with_parameters
 using ForwardDiff: ForwardDiff
 using LinearAlgebra: Diagonal, I, SymTridiagonal, Symmetric, diag, dot, eigen, inv, norm,
-                     qr, svd
+    qr, svd
 using LogExpFunctions: log1pexp, logaddexp, logistic, logit
 using Logging: @warn
 using Optim: Optim
@@ -59,13 +59,13 @@ using Tables: Tables
 
 # Errors & root abstraction
 export DistributionModelError, SpatialDomainError, ExtrapolationError, FittingError,
-       MissingSDMExtensionError
+    MissingSDMExtensionError
 export AbstractSDM
 
 # Spatial grids, datasets & predictions
 export EnvironmentalGrid, OccurrenceDataset, SpatialPrediction
 export extract_covariates, restrict_grid, coarsen_grid, grid_to_table,
-       background_quadrature, spatial_thin
+    background_quadrature, spatial_thin
 
 # Feature engineering
 export FeatureSpec, build_feature_spec, transform_features, feature_names
@@ -82,12 +82,12 @@ export OccupancySDM, fit_occupancy_sdm, simulate_occupancy_sdm
 # Joint Species Distribution Model (JSDM / GLLVM)
 export JSDMModel, fit_jsdm, simulate_jsdm
 export environmental_correlation, residual_correlation, species_richness_predict,
-       cooccurrence_summary
+    cooccurrence_summary
 
 # Evaluation, Spatial CV, Extrapolation, Range Dynamics & Ensembles
 export CVResult, MESSResult, SDMEnsemble
 export spatial_block_folds, environmental_block_folds, buffered_loo_folds,
-       cross_validate_sdm
+    cross_validate_sdm
 export roc_auc, pr_auc, tss, brier_score, continuous_boyce_index, calibration_slope
 export mess_surface, mahalanobis_novelty, niche_overlap, range_metrics
 export permutation_importance, response_curve
@@ -95,7 +95,7 @@ export permutation_importance, response_curve
 # Ecosystem adapter & weak-dependency extension stubs
 export SpatialManagementProblem
 export fit_gam_sdm, fit_bart_sdm, spatial_outcome_table, sdm_decision_problem,
-       from_raster_stack, to_raster_stack
+    from_raster_stack, to_raster_stack
 
 include("errors.jl")
 include("utils.jl")

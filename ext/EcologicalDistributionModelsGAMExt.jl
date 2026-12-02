@@ -7,9 +7,9 @@ penalised-spline Generalised Additive Species Distribution Models ([`fit_gam_sdm
 module EcologicalDistributionModelsGAMExt
 
 using EcologicalDistributionModels: EcologicalDistributionModels, AbstractSDM,
-                                    ExtrapolationError, _check_finite_matrix,
-                                    _check_finite_vector, _clean_names, _cloglog_inv,
-                                    _fmt_num
+    ExtrapolationError, _check_finite_matrix,
+    _check_finite_vector, _clean_names, _cloglog_inv,
+    _fmt_num
 using EcologicalInterfaces: EcologicalInterfaces
 using GAM: GAM
 using LogExpFunctions: logistic
@@ -17,7 +17,7 @@ using Random: AbstractRNG
 using StatsAPI: StatsAPI
 using Tables: Tables
 
-const _GAM_CONTROL = GAM.gam_control(; epsilon=1e-11, outer_maxit=2000)
+const _GAM_CONTROL = GAM.gam_control(; epsilon = 1.0e-11, outer_maxit = 2000)
 
 """
     GAMSDM <: AbstractSDM
@@ -35,11 +35,11 @@ struct GAMSDM <: AbstractSDM
     method::Symbol
     bs::Symbol
     n_obs::Int
-    coef_override::Union{Nothing,Vector{Float64}}
+    coef_override::Union{Nothing, Vector{Float64}}
 end
 
 function _clean_gam_param_names(raw::AbstractVector{<:AbstractString})
-    seen = Dict{Symbol,Int}()
+    seen = Dict{Symbol, Int}()
     out = Vector{Symbol}(undef, length(raw))
     for (i, s0) in enumerate(raw)
         s = lowercase(replace(strip(s0), r"[^A-Za-z0-9_]+" => "_"))
@@ -59,11 +59,13 @@ function _gam_newdata_table(X::Matrix{Float64}, names::Vector{Symbol})
     return NamedTuple{Tuple(names)}(cols)
 end
 
-function _fit_gam_sdm(X::AbstractMatrix, y::AbstractVector;
-                      covariate_names=nothing, link::Symbol=:logit,
-                      k::Integer=10, method::Symbol=:REML, bs::Symbol=:tp,
-                      weights::Union{Nothing,AbstractVector{<:Real}}=nothing,
-                      offset::Union{Nothing,AbstractVector{<:Real}}=nothing)
+function _fit_gam_sdm(
+        X::AbstractMatrix, y::AbstractVector;
+        covariate_names = nothing, link::Symbol = :logit,
+        k::Integer = 10, method::Symbol = :REML, bs::Symbol = :tp,
+        weights::Union{Nothing, AbstractVector{<:Real}} = nothing,
+        offset::Union{Nothing, AbstractVector{<:Real}} = nothing
+    )
     link in (:logit, :cloglog) ||
         throw(ArgumentError("link must be :logit or :cloglog, got :$link"))
     Xf = _check_finite_matrix(X, :X)
@@ -79,35 +81,45 @@ function _fit_gam_sdm(X::AbstractMatrix, y::AbstractVector;
         distinct = length(unique(view(Xf, :, j)))
         if distinct > 3
             kj = max(3, min(Int(k), distinct - 1))
-            push!(terms, GAM.SmoothTerm(GAM.s(cnames[j]; k=kj, bs=bs)))
+            push!(terms, GAM.SmoothTerm(GAM.s(cnames[j]; k = kj, bs = bs)))
         else
             push!(terms, GAM.term(cnames[j]))
         end
     end
     formula = GAM.term(:y) ~ reduce(+, terms)
-    tbl = merge((; y=yf), _gam_newdata_table(Xf, cnames))
+    tbl = merge((; y = yf), _gam_newdata_table(Xf, cnames))
     link_obj = link === :logit ? GAM.LogitLink() : GAM.CloglogLink()
     w_arg = weights === nothing ? nothing : Float64.(collect(weights))
     o_arg = offset === nothing ? nothing : Float64.(collect(offset))
-    m = GAM.gam(formula, tbl; family=GAM.Binomial(), link=link_obj, method=method,
-                weights=w_arg, offset=o_arg, control=_GAM_CONTROL)
+    m = GAM.gam(
+        formula, tbl; family = GAM.Binomial(), link = link_obj, method = method,
+        weights = w_arg, offset = o_arg, control = _GAM_CONTROL
+    )
     return GAMSDM(m, cnames, link, Int(k), method, bs, n, nothing)
 end
 
 EcologicalDistributionModels._model_covariate_names(m::GAMSDM) = m.covariate_names
 
-function EcologicalDistributionModels.predict_suitability(m::GAMSDM, X::AbstractMatrix;
-                                                          type::Symbol=:response,
-                                                          offset::Union{Nothing,
-                                                                        AbstractVector{<:Real}}=nothing,
-                                                          se::Bool=false)
+function EcologicalDistributionModels.predict_suitability(
+        m::GAMSDM, X::AbstractMatrix;
+        type::Symbol = :response,
+        offset::Union{
+            Nothing,
+            AbstractVector{<:Real},
+        } = nothing,
+        se::Bool = false
+    )
     eff_type = type in (:cloglog, :logistic) ? :response : type
     eff_type in (:response, :link) ||
         throw(ArgumentError("type must be :response or :link, got :$type"))
     Xf = _check_finite_matrix(X, :X)
     size(Xf, 2) == length(m.covariate_names) ||
-        throw(ExtrapolationError(:X, size(Xf, 2),
-                                 "expected $(length(m.covariate_names)) covariates, got $(size(Xf, 2))"))
+        throw(
+        ExtrapolationError(
+            :X, size(Xf, 2),
+            "expected $(length(m.covariate_names)) covariates, got $(size(Xf, 2))"
+        )
+    )
     newdata = _gam_newdata_table(Xf, m.covariate_names)
     o_arg = offset === nothing ? nothing : Float64.(collect(offset))
     if m.coef_override !== nothing
@@ -126,7 +138,7 @@ function EcologicalDistributionModels.predict_suitability(m::GAMSDM, X::Abstract
         end
         return vals
     end
-    return GAM.predict(m.model, newdata; type=eff_type, se=se, offset=o_arg)
+    return GAM.predict(m.model, newdata; type = eff_type, se = se, offset = o_arg)
 end
 
 function EcologicalDistributionModels._apply_param_draw(m::GAMSDM, θ::NamedTuple)
@@ -140,22 +152,28 @@ function EcologicalDistributionModels._apply_param_draw(m::GAMSDM, θ::NamedTupl
     return GAMSDM(m.model, m.covariate_names, m.link, m.k, m.method, m.bs, m.n_obs, β)
 end
 
-function EcologicalInterfaces.parameter_draws(m::GAMSDM; n_draws::Integer=1000,
-                                              seed::Integer=1,
-                                              rng::Union{Nothing,AbstractRNG}=nothing,
-                                              unconditional::Bool=false)
+function EcologicalInterfaces.parameter_draws(
+        m::GAMSDM; n_draws::Integer = 1000,
+        seed::Integer = 1,
+        rng::Union{Nothing, AbstractRNG} = nothing,
+        unconditional::Bool = false
+    )
     nd = Int(n_draws)
     nd >= 1 || throw(ArgumentError("n_draws must be >= 1, got $n_draws"))
     use_seed = rng === nothing ? Int(seed) : Int(rand(rng, 1:1_000_000_000))
-    draws = GAM.posterior_samples(m.model; n=nd, seed=use_seed, unconditional)
+    draws = GAM.posterior_samples(m.model; n = nd, seed = use_seed, unconditional)
     syms = _clean_gam_param_names(GAM.coefnames(m.model))
-    return NamedTuple{Tuple(syms)}(Tuple(Vector{Float64}(draws[:, j])
-                                         for j in eachindex(syms)))
+    return NamedTuple{Tuple(syms)}(
+        Tuple(
+            Vector{Float64}(draws[:, j])
+                for j in eachindex(syms)
+        )
+    )
 end
 
 function StatsAPI.coef(m::GAMSDM)
     return m.coef_override === nothing ? copy(GAM.coef(m.model)) :
-           copy(m.coef_override)
+        copy(m.coef_override)
 end
 StatsAPI.vcov(m::GAMSDM) = copy(GAM.vcov(m.model))
 StatsAPI.stderror(m::GAMSDM) = copy(GAM.stderror(m.model))
@@ -165,12 +183,16 @@ StatsAPI.aicc(m::GAMSDM) = Float64(GAM.aicc(m.model))
 StatsAPI.nobs(m::GAMSDM) = m.n_obs
 
 function Base.show(io::IO, ::MIME"text/plain", m::GAMSDM)
-    println(io, "GAMSDM (link=:", m.link, ", method=:", m.method, ", bs=:", m.bs, ", n=",
-            m.n_obs, ")")
-    print(io, "  logLik = ", _fmt_num(StatsAPI.loglikelihood(m); digits=3), ", EDF = ",
-          _fmt_num(GAM.model_edf(m.model); digits=2), ", AIC = ",
-          _fmt_num(StatsAPI.aic(m); digits=2), ", covariates: ",
-          join(string.(m.covariate_names), ", "))
+    println(
+        io, "GAMSDM (link=:", m.link, ", method=:", m.method, ", bs=:", m.bs, ", n=",
+        m.n_obs, ")"
+    )
+    print(
+        io, "  logLik = ", _fmt_num(StatsAPI.loglikelihood(m); digits = 3), ", EDF = ",
+        _fmt_num(GAM.model_edf(m.model); digits = 2), ", AIC = ",
+        _fmt_num(StatsAPI.aic(m); digits = 2), ", covariates: ",
+        join(string.(m.covariate_names), ", ")
+    )
     return nothing
 end
 
