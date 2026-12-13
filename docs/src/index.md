@@ -6,6 +6,22 @@ joint species distribution models (GLLVMs), spatial and environmental block
 cross-validation, climate novelty diagnostics, range-shift metrics, and decision-analysis
 bridges for the `ecorecipes` Julia ecosystem.
 
+## Installation
+
+`EcologicalDistributionModels.jl` requires Julia 1.13 or later. Install via [EcorecipesRegistry](https://github.com/ecorecipes/EcorecipesRegistry):
+
+```julia
+using Pkg
+Pkg.Registry.add(url="https://github.com/ecorecipes/EcorecipesRegistry.git")
+Pkg.add("EcologicalDistributionModels")
+```
+
+## Tutorials & Case Studies
+
+1. [MaxEnt as an Inhomogeneous Poisson Point Process, Climate Novelty, and Range Shifts](tutorials/01_ippp_maxent_equivalence.md)
+2. [Integrated Species Distribution Modelling, GAM/BART Uncertainty, and Detection Correction](tutorials/02_ecology_integrated_sdm.md)
+3. [Joint Species Distribution Modelling, Spatial Block Cross-Validation, and Corridor Decisions](tutorials/03_ecology_jsdm_and_spatial_cv.md)
+
 ## Design principles
 
 - **Exact automatic differentiation & Hessian inference:** every parametric likelihood
