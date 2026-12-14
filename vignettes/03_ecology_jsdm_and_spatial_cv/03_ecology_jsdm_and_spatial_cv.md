@@ -2,6 +2,7 @@
 Simon Frost
 
 - [About this case study](#about-this-case-study)
+- [Setup](#setup)
 - [1. Published community dataset: Dutch hunting spiders (van der Aart &
   Smeenk-Enserink
   1975)](#1-published-community-dataset-dutch-hunting-spiders-van-der-aart--smeenk-enserink-1975)
@@ -40,6 +41,20 @@ single-species random-split models cannot deliver:
     `sdm_decision_problem` to compare conservation interventions against
     a `baseline` (no intervention) under expected utility, minimax
     regret, and the Expected Value of Perfect Information (EVPI).
+
+## Setup
+
+``` julia
+using DecisionAnalysis
+using EcologicalDistributionModels
+using LinearAlgebra: diag
+using Plots: Plots, heatmap, plot, plot!, scatter, scatter!, bar
+using Random: Xoshiro, randperm
+using Statistics: cor, mean, std
+
+# Shared Markdown table and plot-default helpers from vignettes/_common.jl
+include(joinpath(@__DIR__, "..", "_common.jl"))
+```
 
 ## 1. Published community dataset: Dutch hunting spiders (van der Aart & Smeenk-Enserink 1975)
 

@@ -2,6 +2,7 @@
 Simon Frost
 
 - [Overview](#overview)
+- [Setup](#setup)
 - [1. Constructing an environmental landscape and simulating an
   IPPP](#1-constructing-an-environmental-landscape-and-simulating-an-ippp)
 - [2. Exact MaxEnt–IPPP equivalence (Renner & Warton
@@ -44,6 +45,21 @@ This tutorial demonstrates three foundational workflows in
 
 Every number in this illustrative landscape simulation is generated
 deterministically with a seeded `Random.Xoshiro` generator.
+
+## Setup
+
+``` julia
+using EcologicalDistributionModels
+using Distributions: Poisson
+using LinearAlgebra: norm
+using Plots: Plots, heatmap, plot, plot!, scatter!, hline!, vline!
+using Random: Xoshiro
+using Statistics: mean, std
+using StatsAPI: aic, loglikelihood
+
+# Shared Markdown table and plot-default helpers from vignettes/_common.jl
+include(joinpath(@__DIR__, "..", "_common.jl"))
+```
 
 ## 1. Constructing an environmental landscape and simulating an IPPP
 

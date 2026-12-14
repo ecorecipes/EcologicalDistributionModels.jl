@@ -4,19 +4,6 @@ author: "Simon Frost"
 engine: julia
 ---
 
-```{julia}
-#| echo: false
-#| output: false
-include(joinpath(@__DIR__, "..", "_common.jl"))
-using BayesianAdditiveRegressionTrees
-using EcologicalDistributionModels
-using GAM
-using Plots: Plots, heatmap, plot, plot!, scatter!, bar
-using Random: Xoshiro
-using ResilienceCore: ResilienceCore, coarsening_bound, derivation_ledger, ledger_markdown
-using Statistics: cor, mean, std
-```
-
 ## About this case study
 
 Real-world biodiversity data rarely consist of a single clean sample. Opportunistic
@@ -42,6 +29,22 @@ Following **Fithian et al. (2015, *Methods in Ecology and Evolution* 6:424–438
 
 All datasets below are illustrative simulations generated deterministically with seeded
 `Random.Xoshiro` streams.
+
+## Setup
+
+```{julia}
+#| output: false
+using BayesianAdditiveRegressionTrees
+using EcologicalDistributionModels
+using GAM
+using Plots: Plots, heatmap, plot, plot!, scatter!, bar
+using Random: Xoshiro
+using ResilienceCore: ResilienceCore, coarsening_bound, derivation_ledger, ledger_markdown
+using Statistics: cor, mean, std
+
+# Shared Markdown table and plot-default helpers from vignettes/_common.jl
+include(joinpath(@__DIR__, "..", "_common.jl"))
+```
 
 ## 1. Simulating roadside sampling bias alongside unbiased PA surveys
 

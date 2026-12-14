@@ -4,18 +4,6 @@ author: "Simon Frost"
 engine: julia
 ---
 
-```{julia}
-#| echo: false
-#| output: false
-include(joinpath(@__DIR__, "..", "_common.jl"))
-using DecisionAnalysis
-using EcologicalDistributionModels
-using LinearAlgebra: diag
-using Plots: Plots, heatmap, plot, plot!, scatter, scatter!, bar
-using Random: Xoshiro, randperm
-using Statistics: cor, mean, std
-```
-
 ## About this case study
 
 Modern conservation planning requires three linked capabilities that single-species
@@ -36,6 +24,21 @@ random-split models cannot deliver:
    posterior SDM draws directly into `sdm_decision_problem` to compare conservation
    interventions against a `baseline` (no intervention) under expected utility, minimax
    regret, and the Expected Value of Perfect Information (EVPI).
+
+## Setup
+
+```{julia}
+#| output: false
+using DecisionAnalysis
+using EcologicalDistributionModels
+using LinearAlgebra: diag
+using Plots: Plots, heatmap, plot, plot!, scatter, scatter!, bar
+using Random: Xoshiro, randperm
+using Statistics: cor, mean, std
+
+# Shared Markdown table and plot-default helpers from vignettes/_common.jl
+include(joinpath(@__DIR__, "..", "_common.jl"))
+```
 
 ## 1. Published community dataset: Dutch hunting spiders (van der Aart & Smeenk-Enserink 1975)
 

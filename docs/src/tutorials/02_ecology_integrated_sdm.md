@@ -2,6 +2,7 @@
 Simon Frost
 
 - [About this case study](#about-this-case-study)
+- [Setup](#setup)
 - [1. Simulating roadside sampling bias alongside unbiased PA
   surveys](#1-simulating-roadside-sampling-bias-alongside-unbiased-pa-surveys)
 - [2. Naive PO vs PA-only vs Integrated SDM
@@ -44,6 +45,21 @@ Following **Fithian et al. (2015, *Methods in Ecology and Evolution*
 
 All datasets below are illustrative simulations generated
 deterministically with seeded `Random.Xoshiro` streams.
+
+## Setup
+
+``` julia
+using BayesianAdditiveRegressionTrees
+using EcologicalDistributionModels
+using GAM
+using Plots: Plots, heatmap, plot, plot!, scatter!, bar
+using Random: Xoshiro
+using ResilienceCore: ResilienceCore, coarsening_bound, derivation_ledger, ledger_markdown
+using Statistics: cor, mean, std
+
+# Shared Markdown table and plot-default helpers from vignettes/_common.jl
+include(joinpath(@__DIR__, "..", "_common.jl"))
+```
 
 ## 1. Simulating roadside sampling bias alongside unbiased PA surveys
 
